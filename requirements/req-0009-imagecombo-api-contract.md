@@ -1,8 +1,7 @@
 # REQ-0009 — ImageCombo Automation API contract
 
 **Content type:** Project requirement  
-**Status:** Proposed  
-**Source:** Installed MSComctlLib 2.0 type library; MP-0001 discovery baseline
+**Status:** Implemented
 
 ## Scope
 
@@ -119,4 +118,14 @@ that identifies the resulting limitation.
 
 ## Implementation Record
 
-Not implemented.
+Verified by inspection: the member table `src/mscomctl_tables.cpp` is generated
+by `scripts/New-UiControlTables.ps1` of WFC from
+`evidence/reference/mscomctl-2.0-type-library.json` and carries every listed
+member with its name, DISPID, access mode and parameters; `TC-0024` here and
+`TC-MP0006-comctl-tables-current` in WFC fail when the table and the evidence
+differ. The property defaults and values are measured against Visual Basic 6 by
+WFC's `control-probe` (WFC `REQ-0317`).
+
+Status set by the MP-0010 requirement triage of WFC
+(`planning/MP-0010-requirement-triage.md` in `Thewafflication/wfc`,
+2026-12-02).
