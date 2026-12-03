@@ -8,8 +8,8 @@
 
 Nine controls, 421 members and 118 events are listed in the type table.
 Existing tests cover the library and WFC integration, but per-member behavior
-is not measured. Compatibility and roadmap documents disagree on class factory
-support.
+is not measured. The standalone factory and its limits are recorded in
+COMPATIBILITY.md.
 
 This plan defines proposed work, not a claim that compatibility has been
 measured. Scope changes and variances require the relevant owner decision.
@@ -23,12 +23,15 @@ change with requirements, tests and evidence updated together.
 
 ### M1: Surface and baseline
 
-- [ ] **M1.1** Verify factory behavior and reconcile the registration and
+- [x] **M1.1** Verify factory behavior and reconcile the registration and
   compatibility records.
 - [ ] **M1.2** Map the nine controls, members, events, persistence and hosting
   paths to tests and requirements.
 - [ ] **M1.3** Record unknowns and preserve versioned reference identity and
   evidence.
+
+**Progress:** See the [M1 evidence inventory](M1-EVIDENCE.md). The remaining
+unchecked work and scope decisions are open.
 
 **Exit:** All increments have linked evidence or an explicitly approved
 variance; the milestone status and remaining work are recorded.

@@ -32,13 +32,14 @@ status is tracked in WFC until the behaviour moves into this library (see the
 | --- | --- | --- |
 | ProgID and class id | `WFC.MSComctlLib.<Class>`, a fixed UUID per class | `MSComctlLib.<Class>`, the Microsoft class id |
 | Selected by | the default | `WFC_REGISTER_MICROSOFT_IDS=1` (the previous server is saved and restored on unregister) |
-| COM creation | `DllGetClassObject` reports the class as not available | n/a |
+| COM creation | `DllGetClassObject` returns a class factory for listed classes; objects expose table-driven `IDispatch` | n/a |
 
 ## Known gaps
 
 - Per-member behaviour is not measured yet; the table lists every member of the type library, and the behaviour is that of the WFC evaluator.
-- `DllGetClassObject` does not create controls yet; a program that creates the
-  control through COM does not get one from this library (roadmap 0.7).
+- COM-created objects expose the member table, but do not provide the full
+  control behavior of the WFC evaluator; see `src/registration.cpp` and
+  `tests/dll_check.h`.
 
 ## How it is checked
 

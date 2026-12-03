@@ -5,12 +5,13 @@
 
 Version 0.6.2. Nine controls, 421 members and 118 events are listed in the
 type table. Existing tests cover the library and WFC integration, but per-
-member behavior is not measured. Compatibility and roadmap documents disagree
-on class factory support.
+member behavior is not measured. The factory exposes table-driven objects
+with limited behavior.
 
 See the [completion plan](COMPLETION-PLAN.md) for milestones, increments,
-evidence and exit criteria. The plan is proposed; unchecked work and
-reference behavior are not yet verified.
+evidence and exit criteria; the [M1 evidence inventory](M1-EVIDENCE.md)
+records current requirements, tests and open baseline questions. The plan is
+proposed; unchecked work and reference behavior are not yet verified.
 
 Windows Common Controls for WFC: the native replacement for `mscomctl.ocx` (library MSComctlLib).
 
