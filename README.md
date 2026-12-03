@@ -1,5 +1,17 @@
 # wfc-mscomctl
 
+
+## Current compatibility status
+
+Version 0.6.2. Nine controls, 421 members and 118 events are listed in the
+type table. Existing tests cover the library and WFC integration, but per-
+member behavior is not measured. Compatibility and roadmap documents disagree
+on class factory support.
+
+See the [completion plan](COMPLETION-PLAN.md) for milestones, increments,
+evidence and exit criteria. The plan is proposed; unchecked work and
+reference behavior are not yet verified.
+
 Windows Common Controls for WFC: the native replacement for `mscomctl.ocx` (library MSComctlLib).
 
 - `src/mscomctl_tables.cpp` the member table of the control, generated from the type-library evidence by `scripts/New-UiControlTables.ps1` in WFC.

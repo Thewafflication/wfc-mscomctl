@@ -1,5 +1,11 @@
 # wfc-mscomctl roadmap
 
+**Planning update (2026-12-03):** The proposed
+[completion plan](COMPLETION-PLAN.md) controls the next milestones and
+increments. The older tracks and checklists below are historical context;
+verify their version and status claims against current evidence.
+
+
 Library: **Windows Common Controls** (`mscomctl.ocx`), the WFC replacement for `mscomctl.ocx`.
 Current version **0.6.2**, targeting **MSCOMCTL.OCX 6.1.98 (Visual Basic 6.0 SP6)**.
 
