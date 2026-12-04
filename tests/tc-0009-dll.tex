@@ -28,7 +28,7 @@
 }
 
 \def\TCRequirementRef{%
-  REQ-0025
+  REQ-0025, REQ-0037
 }
 
 \def\TCDesignRef{%
@@ -81,8 +81,11 @@
       class, unregister it, and repeat the round trip under the Microsoft
       ProgIDs.
     \item Create a Slider and a ProgressBar through COM and check the
-      defaults, error 380 for a Value outside the range and the Value brought
-      inside a narrower range.
+      defaults and shared state for Value and its default member. Check
+      that ProgressBar refuses a Value outside the range with error 380,
+      Slider clamps it, and each brings Value inside a narrower range.
+      Verify Slider step defaults, a zero step, error 380 for a negative
+      step and error 6 for a bound that overflows a Long.
     \item Create TabStrip, StatusBar and Toolbar, ListView, ImageList,
       TreeView and ImageCombo objects and exercise their collections (Add,
       Count, Item, Remove, For Each), the library errors, the events and the

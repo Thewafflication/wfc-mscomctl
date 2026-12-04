@@ -3,7 +3,11 @@
 
 ## Current compatibility status
 
-Version 0.6.2. Nine controls, 421 members and 118 events are listed in the
+Version 0.6.3. In standalone COM, Slider clamps out-of-range values and
+enforces the captured step rules. Slider and ProgressBar share their
+named `Value` with the default property.
+
+Nine controls, 421 members and 118 events are listed in the
 type table. Existing tests cover the library and WFC integration, but per-
 member behavior is not measured. The factory exposes table-driven objects
 with limited behavior.

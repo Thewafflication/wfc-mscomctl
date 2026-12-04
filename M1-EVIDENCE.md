@@ -44,6 +44,14 @@ implemented by the standalone COM factory.
   compatibility evidence. Foreign hosting and per-event ordering
   remain open.
 
+## Archived range evidence
+
+The ProgressBar and Slider sections of WFC's
+`evidence/reference/control-probe/vb6-reference.txt` record the different
+out-of-range `Value` behavior and the Slider step rules. TC-0009 now
+checks those outcomes through the standalone COM factory. The default
+member IDs come from the captured type library.
+
 ## Requirement inventory
 
 This list identifies existing records, not a claim of reference parity.

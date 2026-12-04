@@ -14,6 +14,7 @@
 #include <wfc/ocx/class_factory.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <functional>
 #include <memory>
 #include <string>
@@ -23,31 +24,39 @@ namespace wfc::mscomctl {
 
 // A ProgressBar (Single properties) or a Slider (Long properties) keeps Min,
 // Max and Value in its range model: the range stays ordered, Value is kept
-// inside it and a value outside it is error 380. A change of the Value of a
-// Slider raises Change. The other properties are stored by the control as for
-// any member.
+// inside it. ProgressBar refuses an out-of-range assignment with error 380.
+// Slider clamps it and raises Change when its effective Value changes.
 class RangeBehaviour final : public wfc::com::Behaviour {
 public:
     RangeBehaviour(const double minimum, const double maximum,
                    const bool slider)
-        : model_(minimum, maximum, 0.0), slider_(slider) {}
+        : model_(minimum, maximum, 0.0, slider), slider_(slider) {}
 
     HRESULT put(const std::string& member, const Index&, const VARIANT& value,
                 long* error, std::vector<std::string>* events) override {
-        if (member != "min" && member != "max" && member != "value") {
+        long* step = slider_step(member);
+        if (member != "min" && member != "max" && !is_value(member) &&
+            step == nullptr) {
             return S_FALSE;
         }
         VARIANT number;
         VariantInit(&number);
-        if (VariantChangeType(&number, const_cast<VARIANT*>(&value), 0,
-                              VT_R8) != S_OK) {
-            *error = 13;  // type mismatch
+        const HRESULT converted = VariantChangeType(
+            &number, const_cast<VARIANT*>(&value), 0, slider_ ? VT_I4 : VT_R4);
+        if (converted != S_OK) {
+            *error = converted == DISP_E_OVERFLOW ? 6 : 13;
             return E_FAIL;
         }
-        // A Slider holds whole numbers.
-        const double wanted =
-            slider_ ? static_cast<double>(static_cast<long>(number.dblVal))
-                    : number.dblVal;
+        const double wanted = slider_ ? static_cast<double>(number.lVal)
+                                      : static_cast<double>(number.fltVal);
+        if (!std::isfinite(wanted) || (step != nullptr && wanted < 0.0)) {
+            *error = 380;
+            return E_FAIL;
+        }
+        if (step != nullptr) {
+            *step = number.lVal;
+            return S_OK;
+        }
         const auto outcome = member == "min"   ? model_.set_min(wanted)
                              : member == "max" ? model_.set_max(wanted)
                                                : model_.set_value(wanted);
@@ -68,8 +77,10 @@ public:
             number = model_.min();
         } else if (member == "max") {
             number = model_.max();
-        } else if (member == "value") {
+        } else if (is_value(member)) {
             number = model_.value();
+        } else if (const long* step = slider_step(member)) {
+            number = static_cast<double>(*step);
         } else {
             return S_FALSE;
         }
@@ -84,8 +95,25 @@ public:
     }
 
 private:
+    bool is_value(const std::string& member) const {
+        return member == "value" ||
+               member == (slider_ ? "_value" : "controldefault");
+    }
+
+    long* slider_step(const std::string& member) {
+        if (!slider_) {
+            return nullptr;
+        }
+        if (member == "smallchange") {
+            return &small_change_;
+        }
+        return member == "largechange" ? &large_change_ : nullptr;
+    }
+
     RangeModel model_;
     bool slider_;
+    long small_change_ = 1;
+    long large_change_ = 5;
 };
 
 // A control with collections (TabStrip.Tabs, StatusBar.Panels,

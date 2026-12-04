@@ -33,8 +33,8 @@ static const struct wfc_check_class kClasses[] = {
 };
 
 /* The behaviour of a Slider and a ProgressBar made through COM: the defaults,
- * Value outside Min and Max refused with error 380, and Value brought inside
- * a narrower range. */
+ * Value and its default alias, out-of-range handling, and Slider step
+ * defaults and validation. */
 static double wfc_range_get(IDispatch* control, const wchar_t* name) {
     OLECHAR* names[1];
     DISPID id = 0;
@@ -79,7 +79,7 @@ static HRESULT wfc_range_put(IDispatch* control, const wchar_t* name,
 }
 
 static void wfc_check_range(const wchar_t* dll_path, const wchar_t* clsid_text,
-                            double default_max, const char* what) {
+                            int slider) {
     typedef HRESULT(__stdcall * get_class_object)(REFCLSID, REFIID, void**);
     HMODULE module = LoadLibraryW(dll_path);
     get_class_object get;
@@ -87,6 +87,8 @@ static void wfc_check_range(const wchar_t* dll_path, const wchar_t* clsid_text,
     IClassFactory* factory = NULL;
     IDispatch* control = NULL;
     EXCEPINFO exception;
+    const double default_max = slider ? 10.0 : 100.0;
+    const wchar_t* default_value = slider ? L"_Value" : L"ControlDefault";
     if (module == NULL) {
         wfc_check_fail("cannot load", dll_path);
     }
@@ -97,24 +99,52 @@ static void wfc_check_range(const wchar_t* dll_path, const wchar_t* clsid_text,
         get(&clsid, &IID_IClassFactory, (void**)&factory) != S_OK ||
         factory->lpVtbl->CreateInstance(factory, NULL, &IID_IDispatch,
                                         (void**)&control) != S_OK) {
-        wfc_check_fail(what, dll_path);
+        wfc_check_fail("cannot create a range control in", dll_path);
     }
     if (wfc_range_get(control, L"Min") != 0.0 ||
         wfc_range_get(control, L"Max") != default_max ||
-        wfc_range_get(control, L"Value") != 0.0) {
+        wfc_range_get(control, L"Value") != 0.0 ||
+        wfc_range_get(control, default_value) != 0.0) {
         wfc_check_fail("the defaults of the range control are wrong in",
                        dll_path);
     }
     memset(&exception, 0, sizeof(exception));
-    if (wfc_range_put(control, L"Value", default_max + 1.0, &exception) !=
-            DISP_E_EXCEPTION ||
-        (exception.scode & 0xFFFF) != 380) {
-        wfc_check_fail("Value above Max was not error 380 in", dll_path);
+    if (slider) {
+        if (wfc_range_put(control, L"Value", 99.0, NULL) != S_OK ||
+            wfc_range_get(control, default_value) != 10.0 ||
+            wfc_range_put(control, default_value, -1.0, NULL) != S_OK ||
+            wfc_range_get(control, L"Value") != 0.0) {
+            wfc_check_fail("Slider Value was not clamped in", dll_path);
+        }
+        if (wfc_range_get(control, L"SmallChange") != 1.0 ||
+            wfc_range_get(control, L"LargeChange") != 5.0 ||
+            wfc_range_put(control, L"SmallChange", 0.0, NULL) != S_OK ||
+            wfc_range_get(control, L"SmallChange") != 0.0 ||
+            wfc_range_put(control, L"LargeChange", -1.0, &exception) !=
+                DISP_E_EXCEPTION ||
+            (exception.scode & 0xFFFF) != 380 ||
+            wfc_range_get(control, L"LargeChange") != 5.0) {
+            wfc_check_fail("Slider step properties differ from the probe",
+                           dll_path);
+        }
+        wfc_free_exception(&exception);
+        if (wfc_range_put(control, L"Max", 2147483648.0, &exception) !=
+                DISP_E_EXCEPTION ||
+            (exception.scode & 0xFFFF) != 6 ||
+            wfc_range_get(control, L"Max") != 10.0) {
+            wfc_check_fail("Slider Max did not reject Long overflow", dll_path);
+        }
+    } else if (wfc_range_put(control, default_value, 101.0, &exception) !=
+                   DISP_E_EXCEPTION ||
+               (exception.scode & 0xFFFF) != 380 ||
+               wfc_range_get(control, L"Value") != 0.0) {
+        wfc_check_fail("ProgressBar Value above Max was not error 380",
+                       dll_path);
     }
     wfc_free_exception(&exception);
-    if (wfc_range_put(control, L"Value", 4.0, NULL) != S_OK ||
+    if (wfc_range_put(control, default_value, 4.0, NULL) != S_OK ||
         wfc_range_get(control, L"Value") != 4.0) {
-        wfc_check_fail("Value inside the range was refused in", dll_path);
+        wfc_check_fail("the default member did not set Value in", dll_path);
     }
     if (wfc_range_put(control, L"Max", 3.0, NULL) != S_OK ||
         wfc_range_get(control, L"Value") != 3.0) {
@@ -127,7 +157,8 @@ static void wfc_check_range(const wchar_t* dll_path, const wchar_t* clsid_text,
     wfc_free_exception(&exception);
     control->lpVtbl->Release(control);
     factory->lpVtbl->Release(factory);
-    printf("%s: the range is kept through COM\n", what);
+    printf("%s: the range is kept through COM\n",
+           slider ? "Slider" : "ProgressBar");
 }
 
 /* The collections of a TabStrip, a StatusBar and a Toolbar made through COM
@@ -1268,10 +1299,9 @@ int main(int argc, char** argv) {
         return checked;
     }
     wfc_check_range(wfc_check_widen(argv[1]),
-                    L"{43A1BE27-BBCC-5436-958B-45521EE99844}", 10.0, "Slider");
+                    L"{43A1BE27-BBCC-5436-958B-45521EE99844}", 1);
     wfc_check_range(wfc_check_widen(argv[1]),
-                    L"{FA3BFA10-D0F7-579F-A62B-339D7E21E9ED}", 100.0,
-                    "ProgressBar");
+                    L"{FA3BFA10-D0F7-579F-A62B-339D7E21E9ED}", 0);
     wfc_check_collections(wfc_check_widen(argv[1]));
     wfc_check_more(wfc_check_widen(argv[1]));
     wfc_check_input(wfc_check_widen(argv[1]));

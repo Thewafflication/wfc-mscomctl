@@ -38,5 +38,7 @@ compatibility-scope or architecture decision that identifies its user impact.
 
 ## Implementation Record
 
-Not implemented.
+Standalone COM shares `Value` with `ControlDefault`. The archived VB6
+probe and TC-0009 cover rejection of assignments outside the range.
+Visual fill remains a separate verification item.
 
