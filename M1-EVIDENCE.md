@@ -4,13 +4,45 @@
 
 ## Scope and evidence
 
-The target is MSCOMCTL.OCX 6.1.98; the type-library evidence is identified as
-MSCOMCTL.OCX 2.0 in [COMPATIBILITY.md](COMPATIBILITY.md). Nine controls and
-421 members and 118 events are listed. The [test index](tests/README.md)
-links control requirements to standalone tests and WFC corpus cases. The DLL
-factory creates table-driven objects; ProgressBar and Slider additionally
-have range behavior. Foreign hosting and per-member Microsoft parity remain
-unverified. REQ-0026 covers ProgressBar rendering and remains open.
+The target label is MSCOMCTL.OCX 6.1.98. The installed x86 binary
+behind the baseline reports file and product version 6.00.8177 with
+SHA-256 `A018A023D59BB76AEF0B4DD6FF40AA16FD0783927972A9492B26A5E5D0433696`.
+The MSComctlLib 2.0 library ID is
+`{831FDD16-0C5C-11D2-A9FC-0000F8754DA1}`. The file version and target
+label are recorded separately.
+
+The table regenerated from WFC's
+`evidence/reference/mscomctl-2.0-type-library.json` matches
+`src/mscomctl_tables.cpp` apart from the source path comment. All nine
+Microsoft ProgID and CLSID pairs in `src/registration.cpp` also match
+the capture. The DLL test and WFC table check exercise both boundaries.
+
+## Hosting baseline
+
+The capture supplies each member and event signature. The examples
+below identify WFC model or evaluator cases and the main behavior
+implemented by the standalone COM factory.
+
+| Control | API requirement | Member rows / events | WFC model or evaluator | Standalone COM |
+| --- | --- | ---: | --- | --- |
+| TabStrip | REQ-0001 | 57 / 14 | TC-0003, TC-0011, TC-0018 | Tabs and selection |
+| Toolbar | REQ-0002 | 51 / 15 | TC-0005, TC-0012, TC-0019 | Buttons |
+| StatusBar | REQ-0003 | 26 / 13 | TC-0011, TC-0018 | Panels |
+| ProgressBar | REQ-0004 | 29 / 10 | TC-0002, TC-0010 | Range and value |
+| TreeView | REQ-0005 | 61 / 20 | TC-0006, TC-0013, TC-0020 | Nodes |
+| ListView | REQ-0006 | 90 / 19 | TC-0007, TC-0014, TC-0021 | Items and columns |
+| ImageList | REQ-0007 | 16 / 0 | TC-0008, TC-0010, TC-0022 | ListImages |
+| Slider | REQ-0008 | 47 / 15 | TC-0002, TC-0010 | Range and value |
+| ImageCombo | REQ-0009 | 44 / 12 | TC-0008, TC-0015, TC-0022 | ComboItems |
+
+- TC-0009 exercises standalone COM. TC-0001 and TC-0024 cover the
+  structure and reference capture. See the [test index](tests/README.md).
+- TC-0016 covers persisted WFC form values. REQ-0022 and TC-0012 track
+  Toolbar state persistence. Binary persistence needs its own comparison.
+- ProgressBar orientation and fill (REQ-0026), ImageList drawing and
+  overlays (REQ-0036), and ListView hover (REQ-0041) need focused
+  compatibility evidence. Foreign hosting and per-event ordering
+  remain open.
 
 ## Requirement inventory
 

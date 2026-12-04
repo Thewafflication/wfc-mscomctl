@@ -27,7 +27,7 @@ change with requirements, tests and evidence updated together.
   compatibility records.
 - [ ] **M1.2** Map the nine controls, members, events, persistence and hosting
   paths to tests and requirements.
-- [ ] **M1.3** Record unknowns and preserve versioned reference identity and
+- [x] **M1.3** Record unknowns and preserve versioned reference identity and
   evidence.
 
 **Progress:** See the [M1 evidence inventory](M1-EVIDENCE.md). The remaining
