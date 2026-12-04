@@ -41,8 +41,9 @@ public:
         }
         VARIANT number;
         VariantInit(&number);
-        const HRESULT converted = VariantChangeType(
-            &number, const_cast<VARIANT*>(&value), 0, slider_ ? VT_I4 : VT_R4);
+        const HRESULT converted =
+            VariantChangeType(&number, const_cast<VARIANT*>(&value), 0,
+                              static_cast<VARTYPE>(slider_ ? VT_I4 : VT_R4));
         if (converted != S_OK) {
             *error = converted == DISP_E_OVERFLOW ? 6 : 13;
             return E_FAIL;
