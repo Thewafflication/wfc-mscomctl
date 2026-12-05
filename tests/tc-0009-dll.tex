@@ -28,7 +28,7 @@
 }
 
 \def\TCRequirementRef{%
-  REQ-0025, REQ-0037
+  REQ-0018, REQ-0025, REQ-0037
 }
 
 \def\TCDesignRef{%
@@ -86,6 +86,10 @@
       Slider clamps it, and each brings Value inside a narrower range.
       Verify Slider step defaults, a zero step, error 380 for a negative
       step and error 6 for a bound that overflows a Long.
+    \item Check that TabStrip Style, TabWidthStyle, Placement and TabStyle
+      default to Long 0. Write each supported enumeration value as an
+      Integer and read it back as a Long. Check error 380 below and above
+      each range and confirm that the previous value is preserved.
     \item Create TabStrip, StatusBar and Toolbar, ListView, ImageList,
       TreeView and ImageCombo objects and exercise their collections (Add,
       Count, Item, Remove, For Each), the library errors, the events and the

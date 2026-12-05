@@ -307,6 +307,58 @@ static IDispatch* wfc_collection(IDispatch* control, const wchar_t* name,
     return value.pdispVal;
 }
 
+static void wfc_expect_long(IDispatch* object, const wchar_t* name,
+                            long expected) {
+    VARIANT result;
+    if (wfc_call(object, name, DISPATCH_PROPERTYGET, NULL, 0, &result, NULL) !=
+            S_OK ||
+        result.vt != VT_I4 || result.lVal != expected) {
+        wfc_check_fail("unexpected Long property value for", name);
+    }
+}
+
+static void wfc_check_tabstrip_layout(const wchar_t* dll_path) {
+    static const struct {
+        const wchar_t* name;
+        long maximum;
+    } options[] = {{L"Style", 2},
+                   {L"TabWidthStyle", 2},
+                   {L"Placement", 3},
+                   {L"TabStyle", 1}};
+    IDispatch* control = wfc_create(
+        dll_path, L"{05B6AB6B-6444-5494-AFE6-1D8431CB104B}", "no TabStrip in");
+    for (size_t i = 0; i < sizeof(options) / sizeof(options[0]); ++i) {
+        const wchar_t* name = options[i].name;
+        const long maximum = options[i].maximum;
+        wfc_expect_long(control, name, 0);
+        for (long n = 0; n <= maximum; ++n) {
+            VARIANT value;
+            VariantInit(&value);
+            value.vt = VT_I2;
+            value.iVal = (short)n;
+            if (wfc_call(control, name, DISPATCH_PROPERTYPUT, &value, 1, NULL,
+                         NULL) != S_OK) {
+                wfc_check_fail("rejected a valid layout option for", name);
+            }
+            wfc_expect_long(control, name, n);
+        }
+        const long invalid[] = {-1, maximum + 1};
+        for (size_t j = 0; j < sizeof(invalid) / sizeof(invalid[0]); ++j) {
+            VARIANT value;
+            EXCEPINFO exception = {0};
+            wfc_number(&value, invalid[j]);
+            if (wfc_call(control, name, DISPATCH_PROPERTYPUT, &value, 1, NULL,
+                         &exception) != DISP_E_EXCEPTION ||
+                (exception.scode & 0xFFFF) != 380) {
+                wfc_check_fail("expected error 380 for", name);
+            }
+            wfc_free_exception(&exception);
+            wfc_expect_long(control, name, maximum);
+        }
+    }
+    control->lpVtbl->Release(control);
+}
+
 static void wfc_check_collections(const wchar_t* dll_path) {
     IDispatch* tabstrip = wfc_create(
         dll_path, L"{05B6AB6B-6444-5494-AFE6-1D8431CB104B}", "no TabStrip in");
@@ -1302,6 +1354,7 @@ int main(int argc, char** argv) {
                     L"{43A1BE27-BBCC-5436-958B-45521EE99844}", 1);
     wfc_check_range(wfc_check_widen(argv[1]),
                     L"{FA3BFA10-D0F7-579F-A62B-339D7E21E9ED}", 0);
+    wfc_check_tabstrip_layout(wfc_check_widen(argv[1]));
     wfc_check_collections(wfc_check_widen(argv[1]));
     wfc_check_more(wfc_check_widen(argv[1]));
     wfc_check_input(wfc_check_widen(argv[1]));

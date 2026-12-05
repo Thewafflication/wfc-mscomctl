@@ -12,6 +12,12 @@ This requirement applies to TabStrip style, client-area, row, and width behavior
 
 The WFC TabStrip shall reproduce the reference layout behavior for `Style`, `MultiRow`, `TabWidthStyle`, `TabFixedWidth`, `TabFixedHeight`, placement, and client-area measurements, including wrapping tabs when `MultiRow` is true and presenting an overflow spin control when it is false.
 
+Standalone TabStrip COM exposes `Style`, `TabWidthStyle`, `Placement` and
+`TabStyle` as Long properties, all defaulting to zero. The accepted values
+are 0 through 2 for `Style` and `TabWidthStyle`, 0 through 3 for `Placement`
+and 0 through 1 for `TabStyle`. An assignment outside these ranges raises
+error 380 and preserves the previous value.
+
 ## Rationale
 
 Existing forms depend on the control's calculated tab rows and client rectangle to position their page containers.
@@ -20,9 +26,11 @@ Existing forms depend on the control's calculated tab rows and client rectangle 
 
 **Method:** Test
 
-**References:** `TC-0003`, `TC-0011`
+**References:** `TC-0003`, `TC-0009`, `TC-0011`
 
-The test cases listed check WFC's behavior against the outcomes recorded in them. The VB6 reference probe that compares the installed control with WFC is still planned; until it runs, the requirement stays proposed.
+TC-0009 checks standalone COM against the TabStrip property results in
+WFC's `evidence/reference/control-probe/vb6-reference.txt`. Full native
+layout comparisons remain open.
 
 ## Relationships
 
@@ -38,5 +46,5 @@ compatibility-scope or architecture decision that identifies its user impact.
 
 ## Implementation Record
 
-Not implemented.
+The standalone enum properties are implemented in `src/com_behaviour.hpp`.
 

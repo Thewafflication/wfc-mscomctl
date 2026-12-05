@@ -44,13 +44,18 @@ implemented by the standalone COM factory.
   compatibility evidence. Foreign hosting and per-event ordering
   remain open.
 
-## Archived range evidence
+## Archived property evidence
 
 The ProgressBar and Slider sections of WFC's
 `evidence/reference/control-probe/vb6-reference.txt` record the different
 out-of-range `Value` behavior and the Slider step rules. TC-0009 now
 checks those outcomes through the standalone COM factory. The default
 member IDs come from the captured type library.
+
+The TabStrip section of the same capture records the Long defaults and
+ranges of `Style`, `TabWidthStyle`, `Placement` and `TabStyle`. TC-0009
+checks those values and the error 380 boundaries through standalone COM.
+Rendering and other layout behavior remain open in REQ-0018.
 
 ## Requirement inventory
 
@@ -61,7 +66,7 @@ for scope and the test index for actual execution paths.
 | Requirement | Subject | Test IDs named in record |
 | --- | --- | --- |
 | [REQ-0017](requirements/behavior/req-0017-tabstrip-collection-selection.md) | TabStrip collection and selection | TC-0004, TC-0011, TC-0018 |
-| [REQ-0018](requirements/behavior/req-0018-tabstrip-layout.md) | TabStrip layout behavior | TC-0003, TC-0011 |
+| [REQ-0018](requirements/behavior/req-0018-tabstrip-layout.md) | TabStrip layout behavior | TC-0003, TC-0009, TC-0011 |
 | [REQ-0019](requirements/behavior/req-0019-tabstrip-before-click.md) | TabStrip pre-selection cancellation | TC-0011, TC-0017 |
 | [REQ-0020](requirements/behavior/req-0020-toolbar-buttons.md) | Toolbar button behavior | TC-0003, TC-0005, TC-0012, TC-0019 |
 | [REQ-0021](requirements/behavior/req-0021-toolbar-customization.md) | Toolbar customization | TC-0017 |

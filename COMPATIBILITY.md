@@ -1,6 +1,6 @@
 # wfc-mscomctl: compatibility with mscomctl.ocx
 
-Target: **MSCOMCTL.OCX 6.1.98 (Visual Basic 6.0 SP6)**. Library version: **0.6.4**.
+Target: **MSCOMCTL.OCX 6.1.98 (Visual Basic 6.0 SP6)**. Library version: **0.6.5**.
 
 Generated from the type library of MSCOMCTL.OCX 2.0 retained in the WFC evidence.
 
@@ -31,6 +31,10 @@ ProgressBar rejecting out-of-range values with error 380. Standalone COM
 follows these rules and exposes the same state through the named and
 default members. Slider's `SmallChange` and `LargeChange` defaults are
 1 and 5. Both allow zero and reject a negative write with error 380.
+
+Standalone TabStrip uses the captured Long defaults and allowed values for
+`Style`, `TabWidthStyle`, `Placement` and `TabStyle` (REQ-0018, TC-0009).
+Writes outside those ranges raise error 380.
 
 ## Registration
 

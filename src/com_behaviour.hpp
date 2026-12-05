@@ -126,7 +126,7 @@ private:
 // an ImageCombo keeps Text, SelStart, SelLength and SelText with the selection;
 // a TreeView keeps Sorted and PathSeparator; an ImageList keeps its size; and
 // a control given an ImageList binds it, so its images can then only grow.
-class CollectionBehaviour final : public wfc::com::Behaviour {
+class CollectionBehaviour : public wfc::com::Behaviour {
 public:
     struct Entry {
         const char* property;  // lower case
@@ -478,13 +478,71 @@ private:
     std::vector<Held> held_;
 };
 
+// TabStrip stores these layout options as Long-valued COM enumerations.
+class TabStripBehaviour final : public CollectionBehaviour {
+public:
+    TabStripBehaviour() : CollectionBehaviour({{"tabs", &com::tab_spec()}}) {}
+
+    HRESULT get(const std::string& member, const Index& index, VARIANT* result,
+                long* error) override {
+        const auto* option = layout_option(member);
+        if (option == nullptr) {
+            return CollectionBehaviour::get(member, index, result, error);
+        }
+        result->vt = VT_I4;
+        result->lVal = option->value;
+        return S_OK;
+    }
+
+    HRESULT put(const std::string& member, const Index& index,
+                const VARIANT& value, long* error,
+                std::vector<std::string>* events) override {
+        auto* option = layout_option(member);
+        if (option == nullptr) {
+            return CollectionBehaviour::put(member, index, value, error,
+                                            events);
+        }
+        VARIANT number;
+        VariantInit(&number);
+        const HRESULT converted = VariantChangeType(&number, &value, 0, VT_I4);
+        if (converted != S_OK) {
+            *error = converted == DISP_E_OVERFLOW ? 6 : 13;
+            return E_FAIL;
+        }
+        if (number.lVal < 0 || number.lVal > option->maximum) {
+            *error = 380;
+            return E_FAIL;
+        }
+        option->value = number.lVal;
+        return S_OK;
+    }
+
+private:
+    struct LayoutOption {
+        const char* name;
+        long maximum;
+        long value = 0;
+    };
+
+    LayoutOption* layout_option(const std::string& member) {
+        for (auto& option : options_) {
+            if (member == option.name) {
+                return &option;
+            }
+        }
+        return nullptr;
+    }
+
+    LayoutOption options_[4] = {
+        {"style", 2}, {"tabwidthstyle", 2}, {"placement", 3}, {"tabstyle", 1}};
+};
+
 // The behaviour of the class called `class_name`, none for most of them yet.
 inline std::unique_ptr<wfc::com::Behaviour> make_behaviour(
     const char* class_name) {
     using Entry = CollectionBehaviour::Entry;
     if (_stricmp(class_name, "TabStrip") == 0) {
-        return std::make_unique<CollectionBehaviour>(
-            std::vector<Entry>{{"tabs", &com::tab_spec()}});
+        return std::make_unique<TabStripBehaviour>();
     }
     if (_stricmp(class_name, "StatusBar") == 0) {
         return std::make_unique<CollectionBehaviour>(
