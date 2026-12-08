@@ -20,7 +20,10 @@ These enumerated settings define the control's two axes and two documented fill 
 
 **Method:** Test
 
-**References:** None yet. No test case renders a ProgressBar in each `Orientation` and `Scrolling` setting; the test case that does has to be written and specified before this requirement can be accepted.
+**References:** TC-0009 verifies the standalone Automation properties.
+The [hosted layout fixture][reference] records the reference window style
+for each combination of `Orientation` and `Scrolling`. A visual comparison
+remains necessary before this requirement can be accepted.
 
 The test shall render the control in each combination against the installed reference baseline and WFC and compare the result.
 
@@ -38,5 +41,9 @@ compatibility-scope or architecture decision that identifies its user impact.
 
 ## Implementation Record
 
-Not implemented.
+Standalone COM stores and validates the two settings. The WFC evaluator
+passes both settings to its renderer. The rendered result still needs
+comparison with the reference.
+
+[reference]: ../../evidence/reference/6.00.8177-progressbar-layout.txt
 

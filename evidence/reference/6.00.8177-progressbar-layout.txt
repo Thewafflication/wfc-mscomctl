@@ -1,0 +1,21 @@
+Control: Microsoft MSCOMCTL.OCX 6.00.8177, CLSID ProgressBar.
+SHA-256: A018A023D59BB76AEF0B4DD6FF40AA16FD0783927972A9492B26A5E5D0433696
+Host: x86 WinForms ActiveX container, STA, direct class factory.
+No registry changes. Set each property through IDispatch then read it
+and query the low style bits of the window returned by hWnd.
+
+Orientation | Int32 | 0
+Orientation=1 | 1
+Orientation=2 | 0x800A017C | current 1
+Orientation=-1 | 0x800A017C | current 1
+Orientation=0 | 0
+Scrolling | Int32 | 0
+Scrolling=1 | 1
+Scrolling=2 | 0x800A017C | current 1
+Scrolling=-1 | 0x800A017C | current 1
+Scrolling=0 | 0
+
+Orientation 0 | Scrolling 0 | style low byte 0x00 | ProgressBar20WndClass
+Orientation 0 | Scrolling 1 | style low byte 0x01 | ProgressBar20WndClass
+Orientation 1 | Scrolling 0 | style low byte 0x04 | ProgressBar20WndClass
+Orientation 1 | Scrolling 1 | style low byte 0x05 | ProgressBar20WndClass

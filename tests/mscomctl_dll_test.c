@@ -142,6 +142,25 @@ static void wfc_check_range(const wchar_t* dll_path, const wchar_t* clsid_text,
                        dll_path);
     }
     wfc_free_exception(&exception);
+    if (!slider) {
+        const wchar_t* options[] = {L"Orientation", L"Scrolling"};
+        size_t option;
+        for (option = 0; option < sizeof(options) / sizeof(options[0]);
+             ++option) {
+            const wchar_t* name = options[option];
+            if (wfc_range_get(control, name) != 0.0 ||
+                wfc_range_put(control, name, 1.0, NULL) != S_OK ||
+                wfc_range_get(control, name) != 1.0 ||
+                wfc_range_put(control, name, 2.0, &exception) !=
+                    DISP_E_EXCEPTION ||
+                (exception.scode & 0xFFFF) != 380 ||
+                wfc_range_get(control, name) != 1.0) {
+                wfc_check_fail("invalid ProgressBar layout property in",
+                               dll_path);
+            }
+            wfc_free_exception(&exception);
+        }
+    }
     if (wfc_range_put(control, default_value, 4.0, NULL) != S_OK ||
         wfc_range_get(control, L"Value") != 4.0) {
         wfc_check_fail("the default member did not set Value in", dll_path);

@@ -44,6 +44,12 @@ implemented by the standalone COM factory.
   compatibility evidence. Foreign hosting and per-event ordering
   remain open.
 
+The [ProgressBar host fixture][progress-reference] records the reference
+layout enumerations and the native window style for all four settings.
+TC-0009 verifies the corresponding standalone Automation writes.
+
+[progress-reference]: evidence/reference/6.00.8177-progressbar-layout.txt
+
 ## Archived property evidence
 
 The ProgressBar and Slider sections of WFC's

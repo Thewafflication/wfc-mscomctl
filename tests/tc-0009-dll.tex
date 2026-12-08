@@ -86,6 +86,8 @@
       Slider clamps it, and each brings Value inside a narrower range.
       Verify Slider step defaults, a zero step, error 380 for a negative
       step and error 6 for a bound that overflows a Long.
+    \item Verify ProgressBar Orientation and Scrolling default to 0, accept
+      1 and preserve the setting if a write returns error 380.
     \item Check that TabStrip Style, TabWidthStyle, Placement and TabStyle
       default to Long 0. Write each supported enumeration value as an
       Integer and read it back as a Long. Check error 380 below and above

@@ -41,7 +41,8 @@ variance; the milestone status and remaining work are recorded.
 - [ ] **M2.1** Probe control defaults, properties, errors and event order
   against Microsoft controls.
 - [ ] **M2.2** Add rendering probes for ProgressBar orientation and fill,
-  including REQ-0026.
+  including REQ-0026. The [hosted layout fixture][progress-reference]
+  records native styles for all four settings. Visual comparison remains open.
 - [ ] **M2.3** Record differences and implement regression tests for each
   confirmed mismatch.
 
@@ -94,6 +95,8 @@ variance; the milestone status and remaining work are recorded.
   and ARM64. Validate standalone and WFC integration when each is claimed.
 - Record approved exclusions, platform results, package verification and
   release readiness before declaring the agreed scope complete.
+
+[progress-reference]: evidence/reference/6.00.8177-progressbar-layout.txt
 
 ## Dependencies and decisions
 

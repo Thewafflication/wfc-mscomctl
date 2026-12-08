@@ -6,7 +6,8 @@
 Version 0.6.5. In standalone COM, Slider clamps out-of-range values and
 enforces the captured step rules. Slider and ProgressBar share their
 named `Value` with the default property.
-TabStrip COM matches the archived VB6 defaults and validation rules for its
+Standalone ProgressBar COM validates Orientation and Scrolling against the
+hosted reference. TabStrip COM matches the archived VB6 defaults and rules for
 four layout enumerations.
 
 Nine controls, 421 members and 118 events are listed in the
