@@ -60,3 +60,7 @@ Writes outside those ranges raise error 380.
 - WFC compares the table with the type-library evidence
   (`TC-0024` for the generated tables) and runs its
   corpus programs against the controls.
+
+The [hosted TreeView fixture](evidence/reference/treeview-layout.txt)
+records the runtime defaults and bounds for Style, LineStyle and LabelEdit.
+TC-0001 tests both TreeView class IDs and the existing TabStrip options.

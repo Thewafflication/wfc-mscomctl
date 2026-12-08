@@ -489,10 +489,18 @@ private:
     std::vector<Held> held_;
 };
 
-// TabStrip stores these layout options as Long-valued COM enumerations.
-class TabStripBehaviour final : public CollectionBehaviour {
+// Layout options on collection controls are Long-valued COM enumerations.
+class CollectionLayoutBehaviour final : public CollectionBehaviour {
 public:
-    TabStripBehaviour() : CollectionBehaviour({{"tabs", &com::tab_spec()}}) {}
+    struct LayoutOption {
+        const char* name;
+        long maximum;
+        long value = 0;
+    };
+
+    CollectionLayoutBehaviour(Entry collection,
+                              std::vector<LayoutOption> options)
+        : CollectionBehaviour({collection}), options_(std::move(options)) {}
 
     HRESULT get(const std::string& member, const Index& index, VARIANT* result,
                 long* error) override {
@@ -529,12 +537,6 @@ public:
     }
 
 private:
-    struct LayoutOption {
-        const char* name;
-        long maximum;
-        long value = 0;
-    };
-
     LayoutOption* layout_option(const std::string& member) {
         for (auto& option : options_) {
             if (member == option.name) {
@@ -544,16 +546,21 @@ private:
         return nullptr;
     }
 
-    LayoutOption options_[4] = {
-        {"style", 2}, {"tabwidthstyle", 2}, {"placement", 3}, {"tabstyle", 1}};
+    std::vector<LayoutOption> options_;
 };
 
 // The behaviour of the class called `class_name`, none for most of them yet.
 inline std::unique_ptr<wfc::com::Behaviour> make_behaviour(
     const char* class_name) {
     using Entry = CollectionBehaviour::Entry;
+    using Layout = CollectionLayoutBehaviour::LayoutOption;
     if (_stricmp(class_name, "TabStrip") == 0) {
-        return std::make_unique<TabStripBehaviour>();
+        return std::make_unique<CollectionLayoutBehaviour>(
+            Entry{"tabs", &com::tab_spec()},
+            std::vector<Layout>{{"style", 2},
+                                {"tabwidthstyle", 2},
+                                {"placement", 3},
+                                {"tabstyle", 1}});
     }
     if (_stricmp(class_name, "StatusBar") == 0) {
         return std::make_unique<CollectionBehaviour>(
@@ -564,8 +571,10 @@ inline std::unique_ptr<wfc::com::Behaviour> make_behaviour(
             std::vector<Entry>{{"buttons", &com::button_spec()}});
     }
     if (_stricmp(class_name, "TreeView") == 0) {
-        return std::make_unique<CollectionBehaviour>(
-            std::vector<Entry>{{"nodes", &com::node_spec()}});
+        return std::make_unique<CollectionLayoutBehaviour>(
+            Entry{"nodes", &com::node_spec()},
+            std::vector<Layout>{
+                {"style", 7, 7}, {"linestyle", 1}, {"labeledit", 1}});
     }
     if (_stricmp(class_name, "ListView") == 0) {
         return std::make_unique<CollectionBehaviour>(

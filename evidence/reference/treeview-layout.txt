@@ -1,0 +1,8 @@
+Control: TreeView {C74190B6-8589-11D1-B16A-00C0F0283628}
+Reference: Microsoft MSCOMCTL.OCX 6.00.8177
+SHA-256: A018A023D59BB76AEF0B4DD6FF40AA16FD0783927972A9492B26A5E5D0433696
+Probe: x86 Windows PowerShell STA, direct class factory in WinForms AxHost.
+Style defaults to 7; tested 0, 1, 2, 6, and 7 succeed.
+LineStyle and LabelEdit default to 0; tested 0 and 1 succeed.
+Assignments below 0 or above the documented ranges return 0x800A017C
+and leave the previous value intact.

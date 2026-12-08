@@ -336,20 +336,19 @@ static void wfc_expect_long(IDispatch* object, const wchar_t* name,
     }
 }
 
-static void wfc_check_tabstrip_layout(const wchar_t* dll_path) {
-    static const struct {
-        const wchar_t* name;
-        long maximum;
-    } options[] = {{L"Style", 2},
-                   {L"TabWidthStyle", 2},
-                   {L"Placement", 3},
-                   {L"TabStyle", 1}};
-    IDispatch* control = wfc_create(
-        dll_path, L"{05B6AB6B-6444-5494-AFE6-1D8431CB104B}", "no TabStrip in");
-    for (size_t i = 0; i < sizeof(options) / sizeof(options[0]); ++i) {
+struct wfc_layout_option {
+    const wchar_t* name;
+    long maximum;
+    long initial;
+};
+
+static void wfc_check_layout(IDispatch* control,
+                             const struct wfc_layout_option* options,
+                             size_t count) {
+    for (size_t i = 0; i < count; ++i) {
         const wchar_t* name = options[i].name;
         const long maximum = options[i].maximum;
-        wfc_expect_long(control, name, 0);
+        wfc_expect_long(control, name, options[i].initial);
         for (long n = 0; n <= maximum; ++n) {
             VARIANT value;
             VariantInit(&value);
@@ -376,6 +375,25 @@ static void wfc_check_tabstrip_layout(const wchar_t* dll_path) {
         }
     }
     control->lpVtbl->Release(control);
+}
+
+static void wfc_check_collection_layout(const wchar_t* dll_path) {
+    const struct wfc_layout_option tab_options[] = {{L"Style", 2, 0},
+                                                    {L"TabWidthStyle", 2, 0},
+                                                    {L"Placement", 3, 0},
+                                                    {L"TabStyle", 1, 0}};
+    const struct wfc_layout_option tree_options[] = {
+        {L"Style", 7, 7}, {L"LineStyle", 1, 0}, {L"LabelEdit", 1, 0}};
+    IDispatch* tab = wfc_create(
+        dll_path, L"{05B6AB6B-6444-5494-AFE6-1D8431CB104B}", "no TabStrip in");
+    wfc_check_layout(tab, tab_options, ARRAYSIZE(tab_options));
+    for (size_t i = 0; i < 2; ++i) {
+        const wchar_t* clsid = i == 0
+                                   ? L"{B10A6F9B-431E-59EF-B149-F118AEA46D00}"
+                                   : L"{C74190B6-8589-11D1-B16A-00C0F0283628}";
+        IDispatch* tree = wfc_create(dll_path, clsid, "no TreeView in");
+        wfc_check_layout(tree, tree_options, ARRAYSIZE(tree_options));
+    }
 }
 
 static void wfc_check_collections(const wchar_t* dll_path) {
@@ -1373,7 +1391,7 @@ int main(int argc, char** argv) {
                     L"{43A1BE27-BBCC-5436-958B-45521EE99844}", 1);
     wfc_check_range(wfc_check_widen(argv[1]),
                     L"{FA3BFA10-D0F7-579F-A62B-339D7E21E9ED}", 0);
-    wfc_check_tabstrip_layout(wfc_check_widen(argv[1]));
+    wfc_check_collection_layout(wfc_check_widen(argv[1]));
     wfc_check_collections(wfc_check_widen(argv[1]));
     wfc_check_more(wfc_check_widen(argv[1]));
     wfc_check_input(wfc_check_widen(argv[1]));
