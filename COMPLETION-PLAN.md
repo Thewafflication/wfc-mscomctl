@@ -1,6 +1,6 @@
 # wfc-mscomctl: compatibility completion plan
 
-**Status:** Proposed; baseline 2026-12-03. **Version:** 0.6.6.
+**Status:** Proposed; baseline 2026-12-03. **Version:** 0.6.7.
 
 **Reference target:** MSCOMCTL.OCX 6.1.98.
 
@@ -39,7 +39,8 @@ variance; the milestone status and remaining work are recorded.
 ### M2: Reference and conformance
 
 - [ ] **M2.1** Probe control defaults, properties, errors and event order
-  against Microsoft controls.
+  against Microsoft controls. The [hosted ListView fixture][list-reference]
+  records five layout defaults and their ranges in 6.00.8177.
 - [ ] **M2.2** Add rendering probes for ProgressBar orientation and fill,
   including REQ-0026. The [hosted layout fixture][progress-reference]
   records native styles for all four settings. Visual comparison remains open.
@@ -97,6 +98,7 @@ variance; the milestone status and remaining work are recorded.
   release readiness before declaring the agreed scope complete.
 
 [progress-reference]: evidence/reference/6.00.8177-progressbar-layout.txt
+[list-reference]: evidence/reference/listview-layout.txt
 
 ## Dependencies and decisions
 

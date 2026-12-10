@@ -3,13 +3,15 @@
 
 ## Current compatibility status
 
-Version 0.6.6. In standalone COM, Slider clamps out-of-range values and
+Version 0.6.7. In standalone COM, Slider clamps out-of-range values and
 enforces the captured step rules. Slider and ProgressBar share their
 named `Value` with the default property.
 Standalone ProgressBar COM validates Orientation and Scrolling against the
 hosted reference. TabStrip COM matches the archived VB6 defaults and rules for
 four layout enumerations. TreeView COM matches the defaults and ranges
-for `Style`, `LineStyle`, and `LabelEdit`.
+for `Style`, `LineStyle`, and `LabelEdit`. ListView COM validates `View`,
+`Arrange`, `Appearance`, `BorderStyle`, and `LabelEdit`. Manual label
+editing prevents clicks from starting an edit in ListView and TreeView.
 
 Nine controls, 421 members and 118 events are listed in the
 type table. Existing tests cover the library and WFC integration, but per-

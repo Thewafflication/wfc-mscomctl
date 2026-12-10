@@ -384,6 +384,11 @@ static void wfc_check_collection_layout(const wchar_t* dll_path) {
                                                     {L"TabStyle", 1, 0}};
     const struct wfc_layout_option tree_options[] = {
         {L"Style", 7, 7}, {L"LineStyle", 1, 0}, {L"LabelEdit", 1, 0}};
+    const struct wfc_layout_option list_options[] = {{L"View", 3, 0},
+                                                     {L"Arrange", 2, 0},
+                                                     {L"Appearance", 1, 1},
+                                                     {L"BorderStyle", 1, 1},
+                                                     {L"LabelEdit", 1, 0}};
     IDispatch* tab = wfc_create(
         dll_path, L"{05B6AB6B-6444-5494-AFE6-1D8431CB104B}", "no TabStrip in");
     wfc_check_layout(tab, tab_options, ARRAYSIZE(tab_options));
@@ -393,6 +398,10 @@ static void wfc_check_collection_layout(const wchar_t* dll_path) {
                                    : L"{C74190B6-8589-11D1-B16A-00C0F0283628}";
         IDispatch* tree = wfc_create(dll_path, clsid, "no TreeView in");
         wfc_check_layout(tree, tree_options, ARRAYSIZE(tree_options));
+        clsid = i == 0 ? L"{2C1007A3-9018-519F-A902-87E3E466A897}"
+                       : L"{BDD1F04B-858B-11D1-B16A-00C0F0283628}";
+        IDispatch* list = wfc_create(dll_path, clsid, "no ListView in");
+        wfc_check_layout(list, list_options, ARRAYSIZE(list_options));
     }
 }
 
@@ -1169,6 +1178,23 @@ static IDispatch* wfc_add_node(IDispatch* nodes, const wchar_t* relative,
     return made;
 }
 
+static void wfc_use_manual_label_edit(IDispatch* control) {
+    VARIANT mode;
+    EXCEPINFO error = {0};
+    wfc_number(&mode, 1);
+    if (wfc_call(control, L"LabelEdit", DISPATCH_PROPERTYPUT, &mode, 1, NULL,
+                 NULL) != S_OK) {
+        wfc_check_fail("could not enable manual edits for", L"LabelEdit");
+    }
+    wfc_number(&mode, 2);
+    if (wfc_call(control, L"LabelEdit", DISPATCH_PROPERTYPUT, &mode, 1, NULL,
+                 &error) != DISP_E_EXCEPTION ||
+        (error.scode & 0xFFFF) != 380) {
+        wfc_check_fail("invalid edit mode was accepted for", L"LabelEdit");
+    }
+    wfc_free_exception(&error);
+}
+
 static void wfc_check_input(const wchar_t* dll_path) {
     VARIANT args[5];
     VARIANT value;
@@ -1219,6 +1245,11 @@ static void wfc_check_input(const wchar_t* dll_path) {
         if (!wfc_property_is(root, L"Text", L"Renamed")) {
             wfc_check_fail("a cancelled edit changed the text in", dll_path);
         }
+        wfc_use_manual_label_edit(tree);
+        wfc_input(tree, L"click", L"r");
+        wfc_expect_events(dll_path,
+                          "manual label mode began editing TreeView in", 2, 5,
+                          -600);
         kid->lpVtbl->Release(kid);
         root->lpVtbl->Release(root);
         nodes->lpVtbl->Release(nodes);
@@ -1270,6 +1301,11 @@ static void wfc_check_input(const wchar_t* dll_path) {
         wfc_input(list, L"columnclick", L"c");
         wfc_expect_events(dll_path, "columnclick did not raise ColumnClick in",
                           1, 3, 0);
+        wfc_use_manual_label_edit(list);
+        wfc_input(list, L"click", L"b");
+        wfc_expect_events(dll_path,
+                          "manual label mode began editing ListView in", 2, 4,
+                          -600);
         first->lpVtbl->Release(first);
         second->lpVtbl->Release(second);
         columns->lpVtbl->Release(columns);

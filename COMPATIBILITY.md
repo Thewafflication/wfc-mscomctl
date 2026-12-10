@@ -63,4 +63,8 @@ Writes outside those ranges raise error 380.
 
 The [hosted TreeView fixture](evidence/reference/treeview-layout.txt)
 records the runtime defaults and bounds for Style, LineStyle and LabelEdit.
-TC-0001 tests both TreeView class IDs and the existing TabStrip options.
+The [hosted ListView fixture](evidence/reference/listview-layout.txt)
+records the default values and bounds for View, Arrange, Appearance,
+BorderStyle and LabelEdit in MSCOMCTL.OCX 6.00.8177. TC-0009 tests the
+layout options on both class IDs and checks that selecting manual
+LabelEdit prevents a second click from starting an edit in both controls.

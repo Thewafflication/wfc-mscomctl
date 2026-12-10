@@ -354,13 +354,7 @@ public:
         return S_OK;
     }
 
-private:
-    struct Held {
-        std::string property;
-        std::shared_ptr<com::ListState> state;
-        com::CollectionObject* collection = nullptr;
-    };
-
+protected:
     // The properties of the control that its input depends on.
     void record_flag(const std::string& member, const VARIANT& value) {
         long number = 0;
@@ -382,6 +376,13 @@ private:
             }
         }
     }
+
+private:
+    struct Held {
+        std::string property;
+        std::shared_ptr<com::ListState> state;
+        com::CollectionObject* collection = nullptr;
+    };
 
     [[nodiscard]] std::shared_ptr<com::ListState> selectable_state() const {
         for (const Held& held : held_) {
@@ -498,9 +499,9 @@ public:
         long value = 0;
     };
 
-    CollectionLayoutBehaviour(Entry collection,
+    CollectionLayoutBehaviour(const std::vector<Entry>& collections,
                               std::vector<LayoutOption> options)
-        : CollectionBehaviour({collection}), options_(std::move(options)) {}
+        : CollectionBehaviour(collections), options_(std::move(options)) {}
 
     HRESULT get(const std::string& member, const Index& index, VARIANT* result,
                 long* error) override {
@@ -533,6 +534,7 @@ public:
             return E_FAIL;
         }
         option->value = number.lVal;
+        record_flag(member, number);
         return S_OK;
     }
 
@@ -556,7 +558,7 @@ inline std::unique_ptr<wfc::com::Behaviour> make_behaviour(
     using Layout = CollectionLayoutBehaviour::LayoutOption;
     if (_stricmp(class_name, "TabStrip") == 0) {
         return std::make_unique<CollectionLayoutBehaviour>(
-            Entry{"tabs", &com::tab_spec()},
+            std::vector<Entry>{{"tabs", &com::tab_spec()}},
             std::vector<Layout>{{"style", 2},
                                 {"tabwidthstyle", 2},
                                 {"placement", 3},
@@ -572,14 +574,19 @@ inline std::unique_ptr<wfc::com::Behaviour> make_behaviour(
     }
     if (_stricmp(class_name, "TreeView") == 0) {
         return std::make_unique<CollectionLayoutBehaviour>(
-            Entry{"nodes", &com::node_spec()},
+            std::vector<Entry>{{"nodes", &com::node_spec()}},
             std::vector<Layout>{
                 {"style", 7, 7}, {"linestyle", 1}, {"labeledit", 1}});
     }
     if (_stricmp(class_name, "ListView") == 0) {
-        return std::make_unique<CollectionBehaviour>(
+        return std::make_unique<CollectionLayoutBehaviour>(
             std::vector<Entry>{{"listitems", &com::list_item_spec()},
-                               {"columnheaders", &com::column_spec()}});
+                               {"columnheaders", &com::column_spec()}},
+            std::vector<Layout>{{"view", 3},
+                                {"arrange", 2},
+                                {"appearance", 1, 1},
+                                {"borderstyle", 1, 1},
+                                {"labeledit", 1}});
     }
     if (_stricmp(class_name, "ImageList") == 0) {
         return std::make_unique<CollectionBehaviour>(
