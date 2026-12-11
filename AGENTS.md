@@ -59,9 +59,10 @@ and `python -m gersemi -i --definitions cmake wsp/tools/cmake -- <file>`.
   (`.gitattributes`, `.editorconfig`).
 - `tests/corpus` holds Visual Basic 6 programs and their expected output. They
   are fixtures, outside the source style, and must not be reformatted.
-- `include/wfc/mscomctl/mscomctl.inc` and `src/mscomctl_tables.cpp` are the
-  generated member tables (from WFC's `scripts/New-UiControlTables.ps1`); do
-  not edit them by hand.
+- `src/mscomctl_tables.cpp` is the generated member table from WFC's
+  `scripts/New-UiControlTables.ps1`. Do not edit it by hand.
+- `include/wfc/mscomctl/mscomctl.inc` contains the evaluator's control
+  behavior and its host adapter.
 
 ## Requirements and test cases
 

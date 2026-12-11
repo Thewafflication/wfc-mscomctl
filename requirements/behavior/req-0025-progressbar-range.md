@@ -22,7 +22,10 @@ The reference explicitly distinguishes numerical state from the chunked visual a
 
 **References:** `TC-0002`, `TC-0009`, `TC-0010`
 
-The test cases listed check WFC's behavior against the outcomes recorded in them. The VB6 reference probe that compares the installed control with WFC is still planned; until it runs, the requirement stays proposed.
+TC-0002 checks native positions from the
+[hosted reference fixture](../../evidence/reference/6.00.8177-progressbar-scaling.txt).
+A WFC x64 integration check verifies those positions on normal and
+fullscreen forms. Exact segmented geometry still needs comparison.
 
 ## Relationships
 
@@ -40,5 +43,7 @@ compatibility-scope or architecture decision that identifies its user impact.
 
 Standalone COM shares `Value` with `ControlDefault`. The archived VB6
 probe and TC-0009 cover rejection of assignments outside the range.
-Visual fill remains a separate verification item.
+The host adapter scales the `Single` range to 0 through 30,000 before
+converting to the integral native position. It preserves the `Single`
+Automation values and the fraction they represent through resizing.
 

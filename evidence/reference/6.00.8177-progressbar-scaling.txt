@@ -1,0 +1,33 @@
+Microsoft MSCOMCTL.OCX 6.00.8177, CLSID {35053A22-8589-11D1-B16A-00C0F0283628}
+SHA-256: A018A023D59BB76AEF0B4DD6FF40AA16FD0783927972A9492B26A5E5D0433696
+Host: x86 WinForms ActiveX container, direct factory, STA, 96 DPI.
+Set Min, Max and Value through Automation. Read PBM_GETRANGE and
+PBM_GETPOS on the control window. Each tested range mapped to 0..30000.
+
+Min..Max as Single | Value as Single | Position
+0..1 | 0, 0.24, 0.25, 0.5, 0.75, 1 | 0, 7199, 7500, 15000, 22500, 30000
+0..100 | 24, 50 | 7200, 15000
+1.25..1.75 | 1.37, 1.375, 1.5, 1.625 | 7200, 7500, 15000, 22500
+0..1E10 | 5E9 | 15000
+10000000000..10000004096 | 10000002048 | 15000
+0..Single.MaxValue | (Single.MaxValue / 2), Single.MaxValue | 15000, 30000
+
+PrintWindow captured client pixels for both axes and fill styles. At
+half position, the last changed pixel along the fill direction was 108
+of 216 for smooth fill, and 107 of 216 for segmented fill. Doubling
+the outer length from 220 to 440 yielded 218 of 436 and 227 of 436,
+respectively. Vertical measurements started from the bottom. All tested
+numeric ranges gave the same geometry at a shared native position.
+
+WFC x64 integration, source baseline c2f1252 with this library adapter:
+Load a form with three ProgressBars and read PBM_GETPOS and PBM_GETRANGE.
+All returned 0..30000, including after fullscreen enlarged the controls.
+
+Case | Native position | Normal client | Fullscreen client | Style bits
+1.25..1.75 at 1.5, smooth | 15000 | 218 x 19 | 1077 x 101 | 0x01
+0..1E10 at 5E9, segmented | 15000 | 438 x 19 | 2156 x 101 | 0x00
+0..1 at 0.75, vertical smooth | 22500 | 19 x 218 | 101 x 1077 | 0x05
+
+Reading Min, Max and Value in the VB form returned their source values
+in both modes. The WFC checks measured positions and styles; they did
+not compare the replacement's painted pixels against the original.

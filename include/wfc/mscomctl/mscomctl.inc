@@ -4054,9 +4054,19 @@ void fill_images(Interpreter& in, ControlObject* list, std::vector<long>& ids,
 ui::CommonSnapshot comctl_snapshot(Interpreter& in, ControlObject& control) {
     ui::CommonSnapshot snapshot;
     snapshot.kind = control.class_key;
-    snapshot.min = static_cast<long>(number_property(control, "min"));
-    snapshot.max = static_cast<long>(number_property(control, "max"));
-    snapshot.value = static_cast<long>(number_property(control, "value"));
+    const double minimum = number_property(control, "min");
+    const double maximum = number_property(control, "max");
+    const double value = number_property(control, "value");
+    if (snapshot.kind == "progressbar") {
+        snapshot.min = 0;
+        snapshot.max = wfc::mscomctl::kProgressBarNativeMax;
+        snapshot.value =
+            wfc::mscomctl::progress_bar_native_position(minimum, maximum, value);
+    } else {
+        snapshot.min = static_cast<long>(minimum);
+        snapshot.max = static_cast<long>(maximum);
+        snapshot.value = static_cast<long>(value);
+    }
     snapshot.view = static_cast<long>(number_property(control, "view"));
     snapshot.style = static_cast<long>(number_property(control, "style"));
     snapshot.text_align =

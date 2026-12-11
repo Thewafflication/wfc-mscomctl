@@ -12,8 +12,28 @@
 #define WFC_MSCOMCTL_RANGE_HPP
 
 #include <algorithm>
+#include <cmath>
 
 namespace wfc::mscomctl {
+
+inline constexpr long kProgressBarNativeMax = 30000;
+
+// The original exposes a Single range but gives its window 30,000 steps.
+// Scale before converting to a position so fractional and large ranges
+// retain their proportion. Double intermediates cover the Single range.
+[[nodiscard]] inline long progress_bar_native_position(double minimum,
+                                                       double maximum,
+                                                       double value) {
+    if (!std::isfinite(minimum) || !std::isfinite(maximum) ||
+        !std::isfinite(value) || minimum >= maximum || value <= minimum) {
+        return 0;
+    }
+    if (value >= maximum) {
+        return kProgressBarNativeMax;
+    }
+    return static_cast<long>((value - minimum) / (maximum - minimum) *
+                             kProgressBarNativeMax);
+}
 
 class RangeModel final {
 public:

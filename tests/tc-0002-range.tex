@@ -20,7 +20,8 @@
   Verify the rules for Min, Max and Value of a ProgressBar and a Slider: Value
   must lie inside the range (error 380 otherwise), the range must stay
   ordered, a narrower range brings Value inside, and a move by the user stops
-  at the ends.
+  at the ends. Check native ProgressBar positions for fractional, offset,
+  and large ranges against the reference capture.
 }
 
 \def\TCPriority{%
@@ -83,6 +84,8 @@
       set Min to 50, Max to -1, Min to 30 and Max to 0; set Min to 10.
     \item Move to 500 and to 0.
     \item On the Slider model set Value to 99 and to -1.
+    \item Compare native ProgressBar positions for 0 to 1, 1.25 to 1.75,
+      and ranges above a signed Long, including the largest Single.
   \end{enumerate}
 }
 
@@ -97,6 +100,8 @@
       at Min (Value 10).
     \item A Slider brings a Value of 99 or -1 inside Max or Min instead of
       refusing it.
+    \item ProgressBar uses native range 0 to 30000. The reference half
+      position is 15000 across these ranges. Invalid saved values are bounded.
     \item The program prints \texttt{range model: ok} and exits with code 0.
   \end{enumerate}
 }

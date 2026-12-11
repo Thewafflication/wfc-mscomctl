@@ -1,6 +1,6 @@
 # wfc-mscomctl: compatibility completion plan
 
-**Status:** Proposed; baseline 2026-12-03. **Version:** 0.6.7.
+**Status:** Proposed; baseline 2026-12-03. **Version:** 0.6.8.
 
 **Reference target:** MSCOMCTL.OCX 6.1.98.
 
@@ -43,7 +43,9 @@ variance; the milestone status and remaining work are recorded.
   records five layout defaults and their ranges in 6.00.8177.
 - [ ] **M2.2** Add rendering probes for ProgressBar orientation and fill,
   including REQ-0026. The [hosted layout fixture][progress-reference]
-  records native styles for all four settings. Visual comparison remains open.
+  records native styles for all four settings. The
+  [scaling fixture][scaling-reference] records proportional fill on the
+  original and native WFC positions before and after fullscreen scaling.
 - [ ] **M2.3** Record differences and implement regression tests for each
   confirmed mismatch.
 
@@ -99,6 +101,7 @@ variance; the milestone status and remaining work are recorded.
 
 [progress-reference]: evidence/reference/6.00.8177-progressbar-layout.txt
 [list-reference]: evidence/reference/listview-layout.txt
+[scaling-reference]: evidence/reference/6.00.8177-progressbar-scaling.txt
 
 ## Dependencies and decisions
 
