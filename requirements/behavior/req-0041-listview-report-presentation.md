@@ -14,6 +14,14 @@ The WFC ListView shall honor checkbox visibility, full-row selection only in
 Report view, gridline visibility only in Report view, column-header visibility,
 and delayed selection when the pointer hovers over an item.
 
+`HoverSelection` selects the item under the pointer after the hover time of
+Windows and raises `ItemClick` as a click does; `HotTracking` highlights it at
+once. `AllowColumnReorder` lets the user drag the column headers to another
+place, which changes neither their `Index` nor the sub items, and
+`FlatScrollBar` draws the scroll bars flat. All of them, `CheckBoxes`,
+`GridLines` and `FullRowSelect` stay set in every `View` (measured extended
+styles of the window of MSCOMCTL.OCX).
+
 ## Rationale
 
 These settings are directly visible and govern common interaction patterns in
@@ -40,4 +48,5 @@ compatibility-scope or architecture decision that identifies its user impact.
 
 ## Implementation Record
 
-Not implemented.
+Implemented in `include/wfc/mscomctl/mscomctl.inc` and the Win32 host of WFC,
+tested there by `TC-MP0004-win32-host`.

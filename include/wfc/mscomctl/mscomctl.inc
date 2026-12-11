@@ -287,6 +287,11 @@ const ui::ControlClass* comctl_class(const std::string_view leaf) {
             entry->members.push_back(row);
         }
     }
+    if (key == "toolbar" || key == "statusbar" || key == "progressbar") {
+        // The controls the library marks alignable.
+        entry->members.push_back({"Align", 'g', "Integer", 0, ""});
+        entry->members.push_back({"Align", 'l', "Integer", 0, ""});
+    }
     for (std::size_t i = 0; i < base->event_count; ++i) {
         entry->events.push_back(base->events[i]);
     }
@@ -346,72 +351,72 @@ std::optional<Value> comctl_default(const std::string& class_name,
                                     const std::string& property) {
     // What Visual Basic 6 answers for a control of MSCOMCT2.OCX read from a
     // form file without the property (evidence/reference/control-probe-2).
-    static const std::map<std::string, std::map<std::string, Value>> measured = {
-        {"animation",
-         {{"autoplay", Value{false}},
-          {"backstyle", Value{Integer{0}}},
-          {"center", Value{false}},
-          {"enabled", Value{true}},
-          {"backcolor", Value{Integer{-2147483633}}},
-          {"oledropmode", Value{Integer{0}}}}},
-        {"updown",
-         {{"value", Value{Integer{0}}},
-          {"acceleration", small(0)},
-          {"alignment", Value{Integer{1}}},
-          {"autobuddy", Value{false}},
-          {"increment", Value{Integer{1}}},
-          {"max", Value{Integer{10}}},
-          {"min", Value{Integer{0}}},
-          {"orientation", Value{Integer{0}}},
-          {"syncbuddy", Value{false}},
-          {"wrap", Value{false}},
-          {"enabled", Value{true}},
-          {"oledropmode", Value{Integer{0}}}}},
-        {"monthview",
-         {{"appearance", Value{Integer{1}}},
-          {"backcolor", Value{Integer{-2147483633}}},
-          {"borderstyle", Value{Integer{0}}},
-          {"dayofweek", Value{Integer{7}}},
-          {"enabled", Value{true}},
-          {"forecolor", Value{Integer{-2147483630}}},
-          {"maxselcount", small(7)},
-          {"monthbackcolor", Value{Integer{-2147483643}}},
-          {"monthcolumns", small(1)},
-          {"monthrows", small(1)},
-          {"mousepointer", Value{Integer{0}}},
-          {"multiselect", Value{false}},
-          {"oledropmode", Value{Integer{0}}},
-          {"scrollrate", small(0)},
-          {"showtoday", Value{true}},
-          {"showweeknumbers", Value{false}},
-          {"startofweek", Value{Integer{1}}},
-          {"titlebackcolor", Value{Integer{-2147483633}}},
-          {"titleforecolor", Value{Integer{-2147483630}}},
-          {"trailingforecolor", Value{Integer{-2147483631}}}}},
-        {"dtpicker",
-         {{"format", Value{Integer{1}}},
-          {"calendarbackcolor", Value{Integer{-2147483643}}},
-          {"calendarforecolor", Value{Integer{-2147483630}}},
-          {"calendartitlebackcolor", Value{Integer{-2147483633}}},
-          {"calendartitleforecolor", Value{Integer{-2147483630}}},
-          {"calendartrailingforecolor", Value{Integer{-2147483631}}},
-          {"checkbox", Value{false}},
-          {"customformat", Value{std::string{}}},
-          {"enabled", Value{true}},
-          {"mousepointer", Value{Integer{0}}},
-          {"oledropmode", Value{Integer{0}}},
-          {"updown", Value{false}}}},
-        {"flatscrollbar",
-         {{"appearance", Value{Integer{1}}},
-          {"arrows", Value{Integer{0}}},
-          {"enabled", Value{true}},
-          {"largechange", small(1)},
-          {"min", small(0)},
-          {"max", small(32767)},
-          {"mousepointer", Value{Integer{0}}},
-          {"orientation", Value{Integer{1}}},
-          {"smallchange", small(1)},
-          {"value", small(0)}}}};
+    static const std::map<std::string, std::map<std::string, Value>> measured =
+        {{"animation",
+          {{"autoplay", Value{false}},
+           {"backstyle", Value{Integer{0}}},
+           {"center", Value{false}},
+           {"enabled", Value{true}},
+           {"backcolor", Value{Integer{-2147483633}}},
+           {"oledropmode", Value{Integer{0}}}}},
+         {"updown",
+          {{"value", Value{Integer{0}}},
+           {"acceleration", small(0)},
+           {"alignment", Value{Integer{1}}},
+           {"autobuddy", Value{false}},
+           {"increment", Value{Integer{1}}},
+           {"max", Value{Integer{10}}},
+           {"min", Value{Integer{0}}},
+           {"orientation", Value{Integer{0}}},
+           {"syncbuddy", Value{false}},
+           {"wrap", Value{false}},
+           {"enabled", Value{true}},
+           {"oledropmode", Value{Integer{0}}}}},
+         {"monthview",
+          {{"appearance", Value{Integer{1}}},
+           {"backcolor", Value{Integer{-2147483633}}},
+           {"borderstyle", Value{Integer{0}}},
+           {"dayofweek", Value{Integer{7}}},
+           {"enabled", Value{true}},
+           {"forecolor", Value{Integer{-2147483630}}},
+           {"maxselcount", small(7)},
+           {"monthbackcolor", Value{Integer{-2147483643}}},
+           {"monthcolumns", small(1)},
+           {"monthrows", small(1)},
+           {"mousepointer", Value{Integer{0}}},
+           {"multiselect", Value{false}},
+           {"oledropmode", Value{Integer{0}}},
+           {"scrollrate", small(0)},
+           {"showtoday", Value{true}},
+           {"showweeknumbers", Value{false}},
+           {"startofweek", Value{Integer{1}}},
+           {"titlebackcolor", Value{Integer{-2147483633}}},
+           {"titleforecolor", Value{Integer{-2147483630}}},
+           {"trailingforecolor", Value{Integer{-2147483631}}}}},
+         {"dtpicker",
+          {{"format", Value{Integer{1}}},
+           {"calendarbackcolor", Value{Integer{-2147483643}}},
+           {"calendarforecolor", Value{Integer{-2147483630}}},
+           {"calendartitlebackcolor", Value{Integer{-2147483633}}},
+           {"calendartitleforecolor", Value{Integer{-2147483630}}},
+           {"calendartrailingforecolor", Value{Integer{-2147483631}}},
+           {"checkbox", Value{false}},
+           {"customformat", Value{std::string{}}},
+           {"enabled", Value{true}},
+           {"mousepointer", Value{Integer{0}}},
+           {"oledropmode", Value{Integer{0}}},
+           {"updown", Value{false}}}},
+         {"flatscrollbar",
+          {{"appearance", Value{Integer{1}}},
+           {"arrows", Value{Integer{0}}},
+           {"enabled", Value{true}},
+           {"largechange", small(1)},
+           {"min", small(0)},
+           {"max", small(32767)},
+           {"mousepointer", Value{Integer{0}}},
+           {"orientation", Value{Integer{1}}},
+           {"smallchange", small(1)},
+           {"value", small(0)}}}};
     if (const auto known = measured.find(class_name); known != measured.end()) {
         if (const auto value = known->second.find(property);
             value != known->second.end()) {
@@ -589,6 +594,10 @@ std::optional<Value> comctl_default(const std::string& class_name,
           {"multiselect", Value{false}},
           {"checkboxes", Value{false}},
           {"gridlines", Value{false}},
+          {"hoverselection", Value{false}},
+          {"hottracking", Value{false}},
+          {"allowcolumnreorder", Value{false}},
+          {"flatscrollbar", Value{false}},
           {"fullrowselect", Value{false}},
           {"hideselection", Value{true}},
           {"hidecolumnheaders", Value{false}},
@@ -653,8 +662,7 @@ using ItemPtr = std::shared_ptr<CItem>;
         return Value{static_cast<float>(number)};
     }
     // Variant: no image is the number 0 for most kinds.
-    return initial.empty() ? Value{Empty{}}
-                           : Value{static_cast<Int16>(number)};
+    return initial.empty() ? Value{Empty{}} : Value{static_cast<Int16>(number)};
 }
 
 [[nodiscard]] const PropSpec* find_property(const KindSpec& spec,
@@ -1206,8 +1214,7 @@ void ComctlSupport::add_defaults(ControlObject& control) {
     const char* kind = cls == "tabstrip"    ? "tab"
                        : cls == "statusbar" ? "panel"
                                             : nullptr;
-    if (kind == nullptr ||
-        !control.comctl->lists[list_name_of(kind)].empty()) {
+    if (kind == nullptr || !control.comctl->lists[list_name_of(kind)].empty()) {
         return;
     }
     const KindSpec& spec = spec_of(kind);
@@ -1268,11 +1275,11 @@ namespace {
     const auto used = list.values.find("usemaskcolor");
     const auto* on =
         used == list.values.end() ? nullptr : std::get_if<bool>(&used->second);
-    if (picture->info.type == PictureType::bitmap &&
-        (on == nullptr || *on)) {
+    if (picture->info.type == PictureType::bitmap && (on == nullptr || *on)) {
         wfc::mscomctl::apply_mask(
-            pixels, static_cast<std::uint32_t>(FormSupport::resolve_color(
-                        static_cast<long>(number_property(list, "maskcolor")))));
+            pixels,
+            static_cast<std::uint32_t>(FormSupport::resolve_color(
+                static_cast<long>(number_property(list, "maskcolor")))));
     }
     return true;
 }
@@ -1553,12 +1560,12 @@ bool ComctlSupport::put(Interpreter& in, ControlObject& self,
     // Sizes and steps that cannot be negative (error 380, measured under
     // Visual Basic 6).
     static const std::set<std::pair<std::string, std::string>> unsigned_rows = {
-        {"imagecombo", "indentation"},  {"imagelist", "imageheight"},
-        {"imagelist", "imagewidth"},    {"progressbar", "min"},
+        {"imagecombo", "indentation"},     {"imagelist", "imageheight"},
+        {"imagelist", "imagewidth"},       {"progressbar", "min"},
         {"progressbar", "controldefault"}, {"tabstrip", "tabfixedwidth"},
-        {"tabstrip", "tabfixedheight"}, {"tabstrip", "tabminwidth"},
-        {"treeview", "indentation"},    {"slider", "smallchange"},
-        {"slider", "largechange"},      {"slider", "tickfrequency"},
+        {"tabstrip", "tabfixedheight"},    {"tabstrip", "tabminwidth"},
+        {"treeview", "indentation"},       {"slider", "smallchange"},
+        {"slider", "largechange"},         {"slider", "tickfrequency"},
     };
     if (const auto* row = ui::find_member(*self.cls, member, 'l')) {
         // An enumeration of the control: Long, and only its own values.
@@ -1592,35 +1599,39 @@ bool ComctlSupport::put(Interpreter& in, ControlObject& self,
         double high;
         long error;
     };
-    static const std::map<std::pair<std::string, std::string>, Bounds> bounds = {
-        {{"updown", "acceleration"}, {0, 32767, 380}},
-        {{"updown", "increment"}, {0, 2147483647, 380}},
-        {{"monthview", "scrollrate"}, {0, 32767, 380}},
-        {{"monthview", "day"}, {1, 31, 380}},
-        {{"monthview", "week"}, {1, 53, 380}},
-        {{"monthview", "monthrows"}, {1, 12, 35776}},
-        {{"monthview", "monthcolumns"}, {1, 12, 35776}},
-        {{"flatscrollbar", "largechange"}, {1, 32767, 380}},
-        {{"flatscrollbar", "smallchange"}, {1, 32767, 380}},
-        {{"commondialog", "frompage"}, {0, 32767, 380}},
-        {{"commondialog", "topage"}, {0, 32767, 380}},
-        {{"commondialog", "min"}, {0, 32767, 380}},
-        {{"commondialog", "max"}, {0, 32767, 380}},
-        {{"commondialog", "filterindex"}, {0, 32767, 380}},
-        {{"commondialog", "copies"}, {1, 32767, 380}},
-        {{"commondialog", "maxfilesize"}, {1, 32767, 380}},
-        {{"winsock", "protocol"}, {0, 1, 380}},
-        {{"winsock", "localport"}, {0, 65535, 380}},
-        {{"winsock", "remoteport"}, {0, 65535, 40014}},
-    };
+    static const std::map<std::pair<std::string, std::string>, Bounds> bounds =
+        {
+            {{"updown", "acceleration"}, {0, 32767, 380}},
+            {{"updown", "increment"}, {0, 2147483647, 380}},
+            {{"monthview", "scrollrate"}, {0, 32767, 380}},
+            {{"monthview", "day"}, {1, 31, 380}},
+            {{"monthview", "week"}, {1, 53, 380}},
+            {{"monthview", "monthrows"}, {1, 12, 35776}},
+            {{"monthview", "monthcolumns"}, {1, 12, 35776}},
+            {{"flatscrollbar", "largechange"}, {1, 32767, 380}},
+            {{"flatscrollbar", "smallchange"}, {1, 32767, 380}},
+            {{"commondialog", "frompage"}, {0, 32767, 380}},
+            {{"commondialog", "topage"}, {0, 32767, 380}},
+            {{"commondialog", "min"}, {0, 32767, 380}},
+            {{"commondialog", "max"}, {0, 32767, 380}},
+            {{"commondialog", "filterindex"}, {0, 32767, 380}},
+            {{"commondialog", "copies"}, {1, 32767, 380}},
+            {{"commondialog", "maxfilesize"}, {1, 32767, 380}},
+            {{"winsock", "protocol"}, {0, 1, 380}},
+            {{"winsock", "localport"}, {0, 65535, 380}},
+            {{"winsock", "remoteport"}, {0, 65535, 40014}},
+        };
     if (const auto found = bounds.find({self.class_key, member});
         found != bounds.end() && is_number(value)) {
         const double wanted = std::nearbyint(as_double(value));
         if (wanted < found->second.low || wanted > found->second.high) {
-            failure = NativeFailure{
-                static_cast<int>(found->second.error),
-                found->second.error == 380 ? "Invalid property value"
-                                           : "Invalid number of months"};
+            failure =
+                NativeFailure{static_cast<int>(found->second.error),
+                              found->second.error == 380
+                                  ? "Invalid property value"
+                                  : "A value was specified for MonthRows or "
+                                    "MonthColumns that is not between "
+                                    "1 and 12."};
             return true;
         }
     }
@@ -3366,11 +3377,11 @@ bool ComctlHooks::after_add(Interpreter& in, ControlObject& control,
                 top_list(control, kind).size())) {
             if (const PictureObject* picture =
                     picture_of(item->p.at("picture"))) {
-                control.values["imagewidth"] = Value{
-                    static_cast<Int16>(wfc::mscomctl::image_pixels(
+                control.values["imagewidth"] =
+                    Value{static_cast<Int16>(wfc::mscomctl::image_pixels(
                         static_cast<long>(picture->info.width)))};
-                control.values["imageheight"] = Value{
-                    static_cast<Int16>(wfc::mscomctl::image_pixels(
+                control.values["imageheight"] =
+                    Value{static_cast<Int16>(wfc::mscomctl::image_pixels(
                         static_cast<long>(picture->info.height)))};
             }
         }
@@ -3570,7 +3581,8 @@ bool comctl_control_get(Interpreter& in, ControlObject& self,
         // smallest (22 by 24 pixels), with them the default button.
         const bool empty = top_list(self, "button").empty();
         const bool high = member == "buttonheight";
-        const double pixels = high ? (empty ? 22.0 : 38.0) : (empty ? 24.0 : 36.0);
+        const double pixels =
+            high ? (empty ? 22.0 : 38.0) : (empty ? 24.0 : 36.0);
         if (high && empty) {
             result = Value{329.9533F};  // as measured, 582 himetric + 0.0005
             return true;
@@ -3605,7 +3617,7 @@ bool comctl_control_get(Interpreter& in, ControlObject& self,
         const double width = number_property(self, "width");
         const double height = number_property(self, "height");
         const auto rects = tab_layout(self);
-        std::set<double> row_tops;  // the rows (rectangles are in the
+        std::set<double> row_tops;        // the rows (rectangles are in the
         for (const auto& rect : rects) {  // container's coordinates)
             if (rect.width > 0.0) {
                 row_tops.insert(rect.top);
@@ -3705,7 +3717,8 @@ bool comctl_control_put(Interpreter& in, ControlObject& self,
         // A size in twips is kept in whole himetric (and a fixed tab size
         // as a whole number of twips below it); Toolbar sizes also keep the
         // 0.0005 that VB6 adds.
-        const bool whole = member == "tabfixedwidth" || member == "tabfixedheight";
+        const bool whole =
+            member == "tabfixedwidth" || member == "tabfixedheight";
         Value converted = value;
         if (!coerce_property(in, converted, whole ? "Integer" : "Single",
                              failure)) {
@@ -3723,8 +3736,7 @@ bool comctl_control_put(Interpreter& in, ControlObject& self,
             stored += 0.0005;
         }
         if (whole) {
-            self.values[member] =
-                Value{static_cast<Int16>(std::floor(stored))};
+            self.values[member] = Value{static_cast<Int16>(std::floor(stored))};
         } else {
             self.values[member] = Value{static_cast<float>(stored)};
         }
@@ -3960,8 +3972,8 @@ namespace {
         if (const PropSpec* property = find_property(spec, name)) {
             item->p[name] = persisted_value(*property, entry, frx_directory);
             if (name == "width" || name == "minwidth") {
-                item->p[name] = Value{
-                    static_cast<float>(persisted_twips(item->p[name]))};
+                item->p[name] =
+                    Value{static_cast<float>(persisted_twips(item->p[name]))};
             }
         }
     }
@@ -3988,11 +4000,11 @@ void persisted_properties(Interpreter& in, ControlObject& control,
             ComctlSupport::put(in, control, member, none, value, ignored));
     };
     const std::vector<const char*> sizes =
-        cls == "tabstrip"  ? std::vector<const char*>{"TabFixedWidth",
-                                                     "TabFixedHeight",
-                                                     "TabMinWidth"}
-        : cls == "toolbar" ? std::vector<const char*>{"ButtonWidth",
-                                                      "ButtonHeight"}
+        cls == "tabstrip"
+            ? std::vector<const char*>{"TabFixedWidth", "TabFixedHeight",
+                                       "TabMinWidth"}
+        : cls == "toolbar"
+            ? std::vector<const char*>{"ButtonWidth", "ButtonHeight"}
         : cls == "treeview" ? std::vector<const char*>{"Indentation"}
                             : std::vector<const char*>{};
     for (const char* name : sizes) {
@@ -4223,8 +4235,8 @@ ui::CommonSnapshot comctl_snapshot(Interpreter& in, ControlObject& control) {
     if (snapshot.kind == "progressbar") {
         snapshot.min = 0;
         snapshot.max = wfc::mscomctl::kProgressBarNativeMax;
-        snapshot.value =
-            wfc::mscomctl::progress_bar_native_position(minimum, maximum, value);
+        snapshot.value = wfc::mscomctl::progress_bar_native_position(
+            minimum, maximum, value);
     } else {
         snapshot.min = static_cast<long>(minimum);
         snapshot.max = static_cast<long>(maximum);
@@ -4237,12 +4249,14 @@ ui::CommonSnapshot comctl_snapshot(Interpreter& in, ControlObject& control) {
     snapshot.vertical = number_property(control, "orientation") == 1.0;
     snapshot.smooth = number_property(control, "scrolling") == 1.0;
     snapshot.checkboxes = control_flag(control, "checkboxes");
-    // Grid lines and full-row selection only apply in report view.
-    snapshot.gridlines =
-        control_flag(control, "gridlines") &&
-        (control.class_key != "listview" || snapshot.view == 3);
-    snapshot.full_row = control_flag(control, "fullrowselect") &&
-                        (control.class_key != "listview" || snapshot.view == 3);
+    // (The list view itself shows grid lines and full-row selection only in
+    // report view.)
+    snapshot.gridlines = control_flag(control, "gridlines");
+    snapshot.full_row = control_flag(control, "fullrowselect");
+    snapshot.hover_selection = control_flag(control, "hoverselection");
+    snapshot.hot_tracking = control_flag(control, "hottracking");
+    snapshot.column_reorder = control_flag(control, "allowcolumnreorder");
+    snapshot.flat_bars = control_flag(control, "flatscrollbar");
     snapshot.hide_headers = control_flag(control, "hidecolumnheaders");
     snapshot.large_change =
         static_cast<long>(number_property(control, "largechange"));
@@ -4400,12 +4414,16 @@ void comctl_push(Interpreter& in, ControlObject& control) {
             bottom = std::max(bottom, rect.top + rect.height);
         }
         const double fitted = (std::floor(bottom / 15.0 + 0.5) + 2.0) * 15.0;
+        const double before = number_property(control, "height");
         control.values["height"] = Value{static_cast<float>(fitted)};
         FormSupport::runtime(in).host->set_bounds(
             control.window,
             ui::Rect{number_property(control, "left"),
                      number_property(control, "top"),
                      number_property(control, "width"), fitted});
+        if (fitted != before) {
+            FormSupport::fitted_itself(in, control);
+        }
     }
     auto& host = *FormSupport::runtime(in).host;
     host.sync_common(control.window, comctl_snapshot(in, control));
