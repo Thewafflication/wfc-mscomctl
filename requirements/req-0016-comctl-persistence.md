@@ -16,6 +16,20 @@
   `ColumnHeader(n)` (`Text`, `Key`, `Alignment`, `Object.Width`) and `ComboItems`.
   The first tab is selected. `Object.` prefixes are dropped; hidden entries
   (`_ExtentX`, `_Version`, `NumTabs`, ...) are ignored.
+- **Stored form.** Measured by saving and loading the original controls through a
+  property bag. Sizes are stored in himetric and read into twips: the `Width` and
+  `MinWidth` of panels, buttons and column headers, `TabFixedWidth`,
+  `TabFixedHeight`, `TabMinWidth`, `ButtonWidth`, `ButtonHeight` and the
+  `Indentation` of a `TreeView`. `ImageKey` is the image when there is no
+  `ImageIndex`. `ToolTips` is `ShowTips` of a `Toolbar`, `AllowReorder` is
+  `AllowColumnReorder` and `ColHdrIcons` is `ColumnHeaderIcons` of a `ListView`,
+  whose `SortOrder` and `TextBackground` are stored as Booleans. An enumeration of
+  MSCOMCT2.OCX (`Format`, `StartOfWeek`, `Orientation`, `Arrows`) has its value in
+  the low word. `MinDate` and `MaxDate` are serials, and `DateIsNull` makes `Value`
+  Null.
+- **Linked controls.** `ImageList`, `HotImageList`, `DisabledImageList`, `Icons`,
+  `SmallIcons`, `ColHdrIcons` and `BuddyControl` hold the name of a control; the
+  properties give that control once the form has loaded.
 - **Binary state.** An `OleObjectBlob` entry (the MSCOMCTL stream that holds
   `TreeView` nodes and `ListView` items) is not read: the control starts with empty
   collections and `WFC0293` is written to the Immediate output.
@@ -24,8 +38,9 @@
 
 ## Known limits
 
-The MSCOMCTL binary stream format is undocumented and no sample is available, so
-designer-saved `TreeView` nodes and `ListView` items are not loaded. Writing
+`TreeView` nodes and `ListView` items have no page in the form designer, so a
+form made there holds none (`NumItems = 0`). The binary stream of a control that
+was filled in another way is not read. Writing
 these groups back (the form-file writer round trip of WFC `REQ-0292`) covers the
 parsed form block only.
 

@@ -33,7 +33,7 @@ const std::map<std::string, KindSpec>& kind_specs() {
           {{"caption", "String", ""},
            {"key", "String", ""},
            {"tag", "Variant", ""},
-           {"image", "Variant", ""},
+           {"image", "Variant", "0"},
            {"tooltiptext", "String", ""},
            {"visible", "Boolean", "true"},
            {"highlighted", "Boolean", ""},
@@ -52,7 +52,7 @@ const std::map<std::string, KindSpec>& kind_specs() {
            {"bevel", "Integer", "1"},
            {"autosize", "Integer", ""},
            {"width", "Single", "1440"},
-           {"minwidth", "Single", "960"},
+           {"minwidth", "Single", "1440"},
            {"picture", "Variant", ""},
            {"tooltiptext", "String", ""},
            {"visible", "Boolean", "true"},
@@ -68,7 +68,7 @@ const std::map<std::string, KindSpec>& kind_specs() {
            {"tag", "Variant", ""},
            {"style", "Integer", ""},
            {"value", "Integer", ""},
-           {"image", "Variant", ""},
+           {"image", "Variant", "0"},
            {"tooltiptext", "String", ""},
            {"description", "String", ""},
            {"visible", "Boolean", "true"},
@@ -147,7 +147,7 @@ const std::map<std::string, KindSpec>& kind_specs() {
            {"tag", "Variant", ""},
            {"width", "Single", "1440"},
            {"alignment", "Integer", ""},
-           {"icon", "Variant", ""},
+           {"icon", "Variant", "0"},
            {"subitemindex", "Integer", ""}},
           "text"}},
         {"listimage",
@@ -167,8 +167,8 @@ const std::map<std::string, KindSpec>& kind_specs() {
           {{"text", "String", ""},
            {"key", "String", ""},
            {"tag", "Variant", ""},
-           {"image", "Variant", ""},
-           {"selimage", "Variant", ""},
+           {"image", "Variant", "0"},
+           {"selimage", "Variant", "0"},
            {"indentation", "Integer", ""},
            {"selected", "Boolean", ""}},
           "text"}},
@@ -652,7 +652,9 @@ using ItemPtr = std::shared_ptr<CItem>;
     if (type == "Single") {
         return Value{static_cast<float>(number)};
     }
-    return Value{Empty{}};  // Variant
+    // Variant: no image is the number 0 for most kinds.
+    return initial.empty() ? Value{Empty{}}
+                           : Value{static_cast<Int16>(number)};
 }
 
 [[nodiscard]] const PropSpec* find_property(const KindSpec& spec,
@@ -3850,6 +3852,11 @@ namespace {
     return Value{source.value};
 }
 
+// Sizes are stored in himetric, as whole numbers.
+[[nodiscard]] double persisted_twips(const Value& value) {
+    return as_double(value) * 1440.0 / 2540.0;
+}
+
 // Reads the entries of `group` into a new item of `kind` appended to `items`.
 [[nodiscard]] ItemPtr persisted_item(ControlObject& control,
                                      const std::string& kind,
@@ -3869,17 +3876,94 @@ namespace {
         if (name.rfind("object.", 0) == 0) {
             name = name.substr(7);
         }
-        if (name == "imageindex") {
-            name = kind == "tab" ? "image" : "image";
-        }
-        if (name == "picture" && kind == "listimage") {
-            name = "picture";
+        if (name == "imageindex" || name == "imagekey") {
+            name = kind == "columnheader" ? "icon" : "image";
         }
         if (const PropSpec* property = find_property(spec, name)) {
             item->p[name] = persisted_value(*property, entry, frx_directory);
+            if (name == "width" || name == "minwidth") {
+                item->p[name] = Value{
+                    static_cast<float>(persisted_twips(item->p[name]))};
+            }
         }
     }
     return item;
+}
+
+// The entries of the control itself whose stored form differs from the
+// property (measured by saving and loading the controls of MSCOMCTL.OCX and
+// MSCOMCT2.OCX through a property bag).
+void persisted_properties(Interpreter& in, ControlObject& control,
+                          const ui::FrmObject& source) {
+    const std::string& cls = control.class_key;
+    const auto number_of = [&](const char* entry) -> std::optional<double> {
+        const auto* found = source.find(entry);
+        if (found == nullptr) {
+            return std::nullopt;
+        }
+        return std::strtod(found->value.c_str(), nullptr);
+    };
+    const auto put = [&](const char* member, const Value& value) {
+        std::vector<CallArgument> none;
+        NativeFailure ignored;
+        static_cast<void>(
+            ComctlSupport::put(in, control, member, none, value, ignored));
+    };
+    const std::vector<const char*> sizes =
+        cls == "tabstrip"  ? std::vector<const char*>{"TabFixedWidth",
+                                                     "TabFixedHeight",
+                                                     "TabMinWidth"}
+        : cls == "toolbar" ? std::vector<const char*>{"ButtonWidth",
+                                                      "ButtonHeight"}
+        : cls == "treeview" ? std::vector<const char*>{"Indentation"}
+                            : std::vector<const char*>{};
+    for (const char* name : sizes) {
+        if (const auto himetric = number_of(name)) {
+            put(lower_text(name).c_str(),
+                Value{persisted_twips(Value{*himetric})});
+        }
+    }
+    if (cls == "toolbar") {
+        if (const auto shown = number_of("ToolTips")) {
+            control.values["showtips"] = Value{*shown != 0.0};
+        }
+    }
+    if (cls == "listview") {
+        if (const auto allowed = number_of("AllowReorder")) {
+            control.values["allowcolumnreorder"] = Value{*allowed != 0.0};
+        }
+        if (const auto* icons = source.find("ColHdrIcons")) {
+            control.values["columnheadericons"] = Value{icons->value};
+        }
+        // Stored as a Boolean.
+        for (const char* name : {"SortOrder", "TextBackground"}) {
+            if (const auto set = number_of(name)) {
+                control.values[lower_text(name)] =
+                    Value{static_cast<Integer>(*set != 0.0 ? 1 : 0)};
+            }
+        }
+    }
+    if (cls == "flatscrollbar" || cls == "dtpicker" || cls == "monthview") {
+        // Only the low word of these enumerations is the value.
+        for (const char* name :
+             {"Orientation", "Arrows", "Appearance", "Format", "StartOfWeek"}) {
+            const std::string member = lower_text(name);
+            const auto found = control.values.find(member);
+            const auto stored = number_of(name);
+            if (found != control.values.end() && stored.has_value()) {
+                found->second = Value{static_cast<Integer>(
+                    static_cast<long long>(*stored) & 0xFFFF)};
+            }
+        }
+        if (number_of("DateIsNull").value_or(0.0) != 0.0) {
+            control.values["value"] = Value{Null{}};
+        }
+        for (const char* name : {"MinDate", "MaxDate"}) {
+            if (const auto serial = number_of(name)) {
+                control.values[lower_text(name)] = Value{DateValue{*serial}};
+            }
+        }
+    }
 }
 
 }  // namespace
@@ -3906,6 +3990,7 @@ void comctl_load_persisted(Interpreter& in, ControlObject& control,
             {"columnheaders", {"columnheader", "columnheader"}},
             {"comboitems", {"comboitem", "comboitem"}},
         };
+    persisted_properties(in, control, source);
     for (const auto& property : source.properties) {
         if (property.nested.empty()) {
             continue;
