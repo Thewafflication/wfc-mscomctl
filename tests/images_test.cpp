@@ -43,6 +43,36 @@ int main() {
                !overlay_arguments_ok(3),
            "Overlay takes two images");
 
+    ImagePixels below{2, 1, {0xFF00FFU, 0x0000FFU}, {true, true}};
+    ImagePixels above{2, 1, {0xFF0000U, 0xFF00FFU}, {true, true}};
+    apply_mask(below, 0xFF00FFU);
+    apply_mask(above, 0xFF00FFU);
+    expect(!below.opaque[0] && below.opaque[1], "the mask color is left out");
+    const ImagePixels both = overlay_images(below, above, 0xFFFFFFU);
+    expect(both.color == std::vector<std::uint32_t>{0xFF0000U, 0x0000FFU} &&
+               both.opaque[0] && both.opaque[1],
+           "the second image over the first");
+    expect(overlay_images(below, below, 0xFFFFFFU).color[0] == 0xFFFFFFU,
+           "BackColor where both are masked");
+    expect(drawn_image(below, kDrawNormal, 0xFFFFFFU, 1U).opaque[0] &&
+               drawn_image(below, kDrawNormal, 0xFFFFFFU, 1U).color[0] ==
+                   0xFFFFFFU &&
+               !drawn_image(below, kDrawTransparent, 0xFFFFFFU, 1U).opaque[0],
+           "normal fills with BackColor, transparent does not");
+    expect(draw_style_ok(0) && draw_style_ok(3) && !draw_style_ok(4) &&
+               !draw_style_ok(-1),
+           "the styles of Draw");
+    // The dithers measured with MSCOMCTL.OCX at (2, 2) to (5, 3).
+    std::string dither;
+    for (const long style : {kDrawSelected, kDrawFocus}) {
+        for (long y = 2; y < 4; ++y) {
+            for (long x = 2; x < 6; ++x) {
+                dither += highlighted_pixel(style, x, y) ? 'h' : '.';
+            }
+        }
+    }
+    expect(dither == "h.h..h.hhh.h.hhh", "the highlight of Draw");
+
     expect(same_text("Green", "GREEN") && same_text("", "") &&
                !same_text("Blu", "Blue"),
            "texts match without regard to case");

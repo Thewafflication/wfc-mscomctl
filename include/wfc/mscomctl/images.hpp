@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -44,6 +45,83 @@ namespace wfc::mscomctl {
 // Overlay(Index1, Index2) takes exactly two images.
 [[nodiscard]] constexpr bool overlay_arguments_ok(const std::size_t count) {
     return count == 2U;
+}
+
+// The pixels of an image, row by row from the top: the color as 0x00BBGGRR
+// and whether the pixel belongs to the image or is masked out.
+struct ImagePixels {
+    long width = 0;
+    long height = 0;
+    std::vector<std::uint32_t> color;
+    std::vector<bool> opaque;
+};
+
+// MaskColor (of a list with UseMaskColor) takes its pixels out of the image.
+inline void apply_mask(ImagePixels& image, const std::uint32_t mask) {
+    for (std::size_t i = 0; i < image.color.size(); ++i) {
+        if (image.color[i] == mask) {
+            image.opaque[i] = false;
+        }
+    }
+}
+
+// Overlay: the second image over the first; what neither covers has the
+// BackColor of the list. Measured with MSCOMCTL.OCX, which with a BackColor
+// other than white that was set after an image draws the second one opaque
+// (not copied).
+[[nodiscard]] inline ImagePixels overlay_images(const ImagePixels& first,
+                                                const ImagePixels& second,
+                                                const std::uint32_t back) {
+    ImagePixels result = first;
+    for (std::size_t i = 0; i < result.color.size(); ++i) {
+        if (i < second.color.size() && second.opaque[i]) {
+            result.color[i] = second.color[i];
+        } else if (!first.opaque[i]) {
+            result.color[i] = back;
+        }
+        result.opaque[i] = true;
+    }
+    return result;
+}
+
+// The styles of ListImage.Draw (ImageDrawConstants).
+constexpr long kDrawNormal = 0;
+constexpr long kDrawTransparent = 1;
+constexpr long kDrawSelected = 2;
+constexpr long kDrawFocus = 3;
+
+[[nodiscard]] constexpr bool draw_style_ok(const long style) {
+    return style >= kDrawNormal && style <= kDrawFocus;
+}
+
+// Whether the pixel of an image has the highlight color: every other one of
+// a selected image, three of four with the focus.
+[[nodiscard]] constexpr bool highlighted_pixel(const long style, const long x,
+                                               const long y) {
+    if (style == kDrawSelected) {
+        return (x + y) % 2 == 0;
+    }
+    return style == kDrawFocus && x % 4 != (y % 2 == 0 ? 0 : 2);
+}
+
+// The image as Draw puts it on a device context: the pixels left transparent
+// are not drawn.
+[[nodiscard]] inline ImagePixels drawn_image(const ImagePixels& image,
+                                             const long style,
+                                             const std::uint32_t back,
+                                             const std::uint32_t highlight) {
+    ImagePixels result = image;
+    for (std::size_t i = 0; i < result.color.size(); ++i) {
+        const long x = static_cast<long>(i) % image.width;
+        const long y = static_cast<long>(i) / image.width;
+        if (!image.opaque[i]) {
+            result.color[i] = back;
+            result.opaque[i] = style != kDrawTransparent;
+        } else if (highlighted_pixel(style, x, y)) {
+            result.color[i] = highlight;
+        }
+    }
+    return result;
 }
 
 // The text of the combo and the text of an item are the same without regard

@@ -1253,6 +1253,35 @@ namespace {
            std::get<bool>(found->second);
 }
 
+// The pixels of an image at the size of its list, without those that have the
+// MaskColor of the list; false when they are not available.
+[[nodiscard]] bool list_image_pixels(ControlObject& list, const ItemPtr& image,
+                                     wfc::mscomctl::ImagePixels& pixels) {
+    PictureObject* picture = picture_of(image->p.at("picture"));
+    pixels.width = static_cast<long>(number_property(list, "imagewidth"));
+    pixels.height = static_cast<long>(number_property(list, "imageheight"));
+    if (picture == nullptr ||
+        !picture_pixels(*picture, pixels.width, pixels.height, pixels.color,
+                        pixels.opaque)) {
+        return false;
+    }
+    const auto used = list.values.find("usemaskcolor");
+    const auto* on =
+        used == list.values.end() ? nullptr : std::get_if<bool>(&used->second);
+    if (picture->info.type == PictureType::bitmap &&
+        (on == nullptr || *on)) {
+        wfc::mscomctl::apply_mask(
+            pixels, static_cast<std::uint32_t>(FormSupport::resolve_color(
+                        static_cast<long>(number_property(list, "maskcolor")))));
+    }
+    return true;
+}
+
+[[nodiscard]] std::uint32_t list_back_color(ControlObject& list) {
+    return static_cast<std::uint32_t>(FormSupport::resolve_color(
+        static_cast<long>(number_property(list, "backcolor"))));
+}
+
 }  // namespace
 
 [[nodiscard]] bool ocx_get(Interpreter& in, ControlObject& self,
@@ -1352,7 +1381,7 @@ bool ComctlSupport::get(Interpreter& in, ControlObject& self,
             return true;
         }
         if (member == "overlay") {
-            // The composite of two images: the first stands for it here.
+            // The second image over the first.
             if (!wfc::mscomctl::overlay_arguments_ok(arguments.size())) {
                 failure = NativeFailure{450, "Wrong number of arguments"};
                 return true;
@@ -1364,7 +1393,17 @@ bool ComctlSupport::get(Interpreter& in, ControlObject& self,
             const ItemPtr second =
                 find_item(items, arguments[1].value, failure);
             if (first != nullptr && second != nullptr) {
+                wfc::mscomctl::ImagePixels below;
+                wfc::mscomctl::ImagePixels above;
+                // Without pixels (no Windows) the first stands for both.
                 result = first->p.at("picture");
+                if (list_image_pixels(self, first, below) &&
+                    list_image_pixels(self, second, above)) {
+                    const auto both = wfc::mscomctl::overlay_images(
+                        below, above, list_back_color(self));
+                    result = picture_from_pixels(both.width, both.height,
+                                                 both.color);
+                }
             }
             return true;
         }
@@ -3364,11 +3403,50 @@ bool ComctlHooks::item_get(Interpreter& in, ControlObject& control,
     }
     if (kind == "listimage") {
         if (member == "draw") {
-            result = Value{Empty{}};  // drawing needs a device context
+            // Draw(hDC, [x], [y], [Style]): x and y in the scale of the form.
+            const auto number = [&](const std::size_t i) {
+                return i < arguments.size() && is_number(arguments[i].value)
+                           ? as_double(arguments[i].value)
+                           : 0.0;
+            };
+            if (arguments.empty() || arguments.size() > 4U) {
+                failure = NativeFailure{450, "Wrong number of arguments"};
+                return true;
+            }
+            result = Value{Empty{}};
+            const long style = static_cast<long>(number(3));
+            if (!wfc::mscomctl::draw_style_ok(style)) {
+                failure = NativeFailure{380, "Invalid property value"};
+                return true;
+            }
+            wfc::mscomctl::ImagePixels image;
+            if (!list_image_pixels(control, item, image)) {
+                return true;
+            }
+            double x = number(1);
+            double y = number(2);
+            if (const auto form = control.form.lock()) {
+                if (const ControlObject* surface = control_of(*form)) {
+                    x = FormSupport::to_twips_x(*surface, x);
+                    y = FormSupport::to_twips_y(*surface, y);
+                }
+            }
+            const auto drawn = wfc::mscomctl::drawn_image(
+                image, style, list_back_color(control),
+                system_highlight_color());
+            draw_pixels(static_cast<long>(number(0)),
+                        static_cast<long>(std::lround(x / 15.0)),
+                        static_cast<long>(std::lround(y / 15.0)), drawn.width,
+                        drawn.height, drawn.color, drawn.opaque);
             return true;
         }
         if (member == "extracticon") {
             result = item->p.at("picture");
+            wfc::mscomctl::ImagePixels image;
+            if (list_image_pixels(control, item, image)) {
+                result = icon_from_pixels(image.width, image.height,
+                                          image.color, image.opaque);
+            }
             return true;
         }
     }

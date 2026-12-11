@@ -39,10 +39,11 @@ implemented by the standalone COM factory.
   structure and reference capture. See the [test index](tests/README.md).
 - TC-0016 covers persisted WFC form values. REQ-0022 and TC-0012 track
   Toolbar state persistence. Binary persistence needs its own comparison.
-- ProgressBar orientation and fill (REQ-0026), ImageList drawing and
-  overlays (REQ-0036), and ListView hover (REQ-0041) need focused
-  compatibility evidence. Foreign hosting and per-event ordering
-  remain open.
+- ImageList drawing and overlays (REQ-0036) give the pixels measured with
+  the original control (TC-0008 and corpus 278 of WFC).
+- ProgressBar orientation and fill (REQ-0026) and ListView hover
+  (REQ-0041) need focused compatibility evidence. Foreign hosting and
+  per-event ordering remain open.
 
 The [ProgressBar host fixture][progress-reference] records the reference
 layout enumerations and the native window style for all four settings.
