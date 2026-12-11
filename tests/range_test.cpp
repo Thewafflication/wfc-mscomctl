@@ -7,6 +7,14 @@
 #include <cstdio>
 #include <limits>
 
+#ifdef WFC_TEST_WIN32_PAINT
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+
+#include <commctrl.h>
+#endif
+
 namespace {
 
 int failures = 0;
@@ -49,11 +57,88 @@ void check_progress_positions() {
         "endpoints and invalid saved values have bounded positions");
 }
 
+#ifdef WFC_TEST_WIN32_PAINT
+void check_progress_paint() {
+    const INITCOMMONCONTROLSEX classes{sizeof(classes), ICC_PROGRESS_CLASS};
+    InitCommonControlsEx(&classes);
+    const HWND bar =
+        CreateWindowExW(0, PROGRESS_CLASSW, L"", WS_POPUP, 0, 0, 222, 22,
+                        nullptr, nullptr, nullptr, nullptr);
+    const HDC dc = CreateCompatibleDC(nullptr);
+    BITMAPINFO info{};
+    info.bmiHeader.biSize = sizeof(info.bmiHeader);
+    info.bmiHeader.biWidth = 222;
+    info.bmiHeader.biHeight = 222;
+    info.bmiHeader.biPlanes = 1;
+    info.bmiHeader.biBitCount = 32;
+    void* pixels = nullptr;
+    const HBITMAP bitmap =
+        dc ? CreateDIBSection(dc, &info, DIB_RGB_COLORS, &pixels, nullptr, 0)
+           : nullptr;
+    if (bar && bitmap) {
+        const HGDIOBJ previous = SelectObject(dc, bitmap);
+        const auto render = [&] {
+            wfc::mscomctl::update_progress_bar_paint(
+                reinterpret_cast<std::intptr_t>(bar));
+            SendMessageW(bar, WM_PRINTCLIENT, reinterpret_cast<WPARAM>(dc),
+                         PRF_CLIENT);
+        };
+        SendMessageW(bar, PBM_SETRANGE32, 0,
+                     wfc::mscomctl::kProgressBarNativeMax);
+        SendMessageW(bar, PBM_SETPOS, 15000, 0);
+        const COLORREF filled = GetSysColor(COLOR_HIGHLIGHT);
+        const COLORREF empty = GetSysColor(COLOR_3DFACE);
+        RECT area{};
+        GetClientRect(bar, &area);
+        const int middle = area.bottom / 2;
+        const int first_gap = 1 + MulDiv(area.bottom - 2, 2, 3);
+        render();
+        expect(GetPixel(dc, 1, middle) == filled &&
+                   GetPixel(dc, first_gap, middle) == empty &&
+                   GetPixel(dc, area.right / 2 + 16, middle) == empty,
+               "segmented progress uses chunks along the horizontal axis");
+        const auto styles = GetWindowLongPtrW(bar, GWL_STYLE);
+        SetWindowLongPtrW(bar, GWL_STYLE, styles | PBS_SMOOTH);
+        render();
+        expect(GetPixel(dc, first_gap, middle) == filled &&
+                   GetPixel(dc, area.right / 2 - 1, middle) == filled &&
+                   GetPixel(dc, area.right / 2 + 1, middle) == empty,
+               "switching to smooth progress fills the gaps");
+        SetWindowLongPtrW(bar, GWL_STYLE, styles | PBS_VERTICAL | PBS_SMOOTH);
+        SetWindowPos(bar, nullptr, 0, 0, 22, 222,
+                     SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOZORDER);
+        SendMessageW(bar, PBM_SETPOS, 22500, 0);
+        render();
+        GetClientRect(bar, &area);
+        const int center = area.right / 2;
+        expect(GetPixel(dc, center, area.bottom / 8) == empty &&
+                   GetPixel(dc, center, area.bottom / 3) == filled &&
+                   GetPixel(dc, center, area.bottom - 2) == filled,
+               "resized vertical progress fills upward from the bottom");
+        SelectObject(dc, previous);
+    } else {
+        expect(false, "create a native progress window and paint bitmap");
+    }
+    if (bitmap) {
+        DeleteObject(bitmap);
+    }
+    if (dc) {
+        DeleteDC(dc);
+    }
+    if (bar) {
+        DestroyWindow(bar);
+    }
+}
+#endif
+
 }  // namespace
 
 int main() {
     using wfc::mscomctl::RangeModel;
     check_progress_positions();
+#ifdef WFC_TEST_WIN32_PAINT
+    check_progress_paint();
+#endif
 
     RangeModel model{0.0, 100.0, 0.0};
     auto outcome = model.set_value(40.0);

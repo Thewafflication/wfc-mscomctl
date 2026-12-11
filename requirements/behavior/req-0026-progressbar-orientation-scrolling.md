@@ -21,6 +21,7 @@ These enumerated settings define the control's two axes and two documented fill 
 **Method:** Test
 
 **References:** TC-0009 verifies the standalone Automation properties.
+TC-0002 checks painted pixels after changing the runtime styles and size.
 The [hosted layout fixture][reference] records the reference window style
 for each combination of `Orientation` and `Scrolling`. A visual comparison
 remains necessary before this requirement can be accepted.
@@ -41,9 +42,11 @@ compatibility-scope or architecture decision that identifies its user impact.
 
 ## Implementation Record
 
-Standalone COM stores and validates the two settings. The WFC evaluator
-passes both settings to its renderer. The rendered result still needs
-comparison with the reference.
+Standalone COM stores and validates both settings. The WFC host painter
+reads both styles during each paint and fills vertically from the bottom.
+The [scaling fixture][scaling-reference] records pixel measurements for
+normal and fullscreen WFC forms, including runtime style changes.
 
 [reference]: ../../evidence/reference/6.00.8177-progressbar-layout.txt
+[scaling-reference]: ../../evidence/reference/6.00.8177-progressbar-scaling.txt
 

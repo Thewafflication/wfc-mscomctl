@@ -68,8 +68,10 @@ measures the original's native positions and painted fill. It uses a
 0-to-30,000 native range for both axes and fill styles. WFC now scales
 the original `Single` values into that range before sending them to
 the Windows control. TC-0002 checks the observed native positions.
-An x64 WFC build with this library also reached the expected positions
-in normal and fullscreen forms. Pixel-exact style comparison remains open.
+An x64 WFC build with this library reached the expected positions and
+painted both fill styles and axes in normal and fullscreen forms.
+TC-0002 also checks painted pixels after changing styles on a live
+window. Pixel-exact comparison across themes remains open.
 
 The [hosted TreeView fixture](evidence/reference/treeview-layout.txt)
 records the runtime defaults and bounds for Style, LineStyle and LabelEdit.

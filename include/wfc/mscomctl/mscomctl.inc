@@ -4244,6 +4244,12 @@ void comctl_push(Interpreter& in, ControlObject& control) {
                      number_property(control, "top"),
                      number_property(control, "width"), fitted});
     }
-    FormSupport::runtime(in).host->sync_common(control.window,
-                                               comctl_snapshot(in, control));
+    auto& host = *FormSupport::runtime(in).host;
+    host.sync_common(control.window, comctl_snapshot(in, control));
+#ifdef _WIN32
+    if (control.class_key == "progressbar") {
+        wfc::mscomctl::update_progress_bar_paint(
+            host.native_handle(control.window));
+    }
+#endif
 }

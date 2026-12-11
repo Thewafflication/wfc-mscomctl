@@ -14,9 +14,19 @@
 #include <algorithm>
 #include <cmath>
 
+#ifdef _WIN32
+#include <cstdint>
+#include <wfc/mscomctl/mscomctl.hpp>
+#endif
+
 namespace wfc::mscomctl {
 
 inline constexpr long kProgressBarNativeMax = 30000;
+
+#ifdef _WIN32
+// Applies the current orientation and fill style to a WFC host window.
+WFC_MSCOMCTL_API void update_progress_bar_paint(std::intptr_t handle);
+#endif
 
 // The original exposes a Single range but gives its window 30,000 steps.
 // Scale before converting to a position so fractional and large ranges

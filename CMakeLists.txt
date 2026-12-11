@@ -73,6 +73,9 @@ set(
 )
 
 set(WFC_MSCOMCTL_SOURCES src/mscomctl_tables.cpp)
+if(WIN32 OR WFC_WINELIB)
+  list(APPEND WFC_MSCOMCTL_SOURCES src/progress_bar_win32.cpp)
+endif()
 
 if(WFC_MSCOMCTL_SHARED AND WIN32)
   enable_language(RC)
@@ -133,6 +136,9 @@ target_include_directories(
   PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include"
 )
 target_compile_features(wfc_mscomctl PRIVATE cxx_std_20)
+if(WIN32 OR WFC_WINELIB)
+  target_link_libraries(wfc_mscomctl PRIVATE comctl32 gdi32 user32)
+endif()
 if(COMMAND wfc_enable_strict_warnings)
   wfc_enable_strict_warnings(wfc_mscomctl)
 endif()
@@ -172,6 +178,10 @@ if(BUILD_TESTING AND WFC_BUILD_TESTS)
 
   add_executable(mscomctl_range_test tests/range_test.cpp)
   target_link_libraries(mscomctl_range_test PRIVATE wfc_mscomctl)
+  if(WIN32 AND NOT WFC_WINELIB)
+    target_compile_definitions(mscomctl_range_test PRIVATE WFC_TEST_WIN32_PAINT)
+    target_link_libraries(mscomctl_range_test PRIVATE comctl32 gdi32 user32)
+  endif()
   if(WFC_MSCOMCTL_SHARED)
     # Next to the DLL, so the program finds it.
     set_target_properties(

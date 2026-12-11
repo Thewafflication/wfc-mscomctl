@@ -1,6 +1,6 @@
 # wfc-mscomctl: compatibility completion plan
 
-**Status:** Proposed; baseline 2026-12-03. **Version:** 0.6.8.
+**Status:** Proposed; baseline 2026-12-03. **Version:** 0.6.9.
 
 **Reference target:** MSCOMCTL.OCX 6.1.98.
 
@@ -45,7 +45,8 @@ variance; the milestone status and remaining work are recorded.
   including REQ-0026. The [hosted layout fixture][progress-reference]
   records native styles for all four settings. The
   [scaling fixture][scaling-reference] records proportional fill on the
-  original and native WFC positions before and after fullscreen scaling.
+  original and painted extent in WFC before and after fullscreen scaling.
+  Exact pixel comparison across Windows configurations remains open.
 - [ ] **M2.3** Record differences and implement regression tests for each
   confirmed mismatch.
 

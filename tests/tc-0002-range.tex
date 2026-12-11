@@ -21,7 +21,8 @@
   must lie inside the range (error 380 otherwise), the range must stay
   ordered, a narrower range brings Value inside, and a move by the user stops
   at the ends. Check native ProgressBar positions for fractional, offset,
-  and large ranges against the reference capture.
+  and large ranges against the reference capture. On Windows, verify the
+  painted fill after changing orientation and scrolling.
 }
 
 \def\TCPriority{%
@@ -59,7 +60,8 @@
 \def\TCEnvironment{%
   Any target the library builds for (Windows x86, x64 and ARM64 with MSVC,
   Linux through Winelib); local runs use the x64 Debug configuration of the
-  standalone build. The test needs no window, registry or network.
+  standalone build. Native Windows checks use a hidden window and memory
+  bitmap. The test needs no registry or network.
 }
 
 \def\TCAssumptions{%
@@ -86,6 +88,8 @@
     \item On the Slider model set Value to 99 and to -1.
     \item Compare native ProgressBar positions for 0 to 1, 1.25 to 1.75,
       and ranges above a signed Long, including the largest Single.
+    \item On Windows, paint a segmented bar, change it to smooth, then
+      resize it vertically and check the fill in a memory bitmap.
   \end{enumerate}
 }
 
@@ -102,6 +106,8 @@
       refusing it.
     \item ProgressBar uses native range 0 to 30000. The reference half
       position is 15000 across these ranges. Invalid saved values are bounded.
+    \item Segmented fill has gaps, smooth fill covers those gaps, and the
+      resized vertical bar fills up from the bottom.
     \item The program prints \texttt{range model: ok} and exits with code 0.
   \end{enumerate}
 }

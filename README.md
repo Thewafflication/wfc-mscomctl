@@ -3,7 +3,7 @@
 
 ## Current compatibility status
 
-Version 0.6.8. In standalone COM, Slider clamps out-of-range values and
+Version 0.6.9. In standalone COM, Slider clamps out-of-range values and
 enforces the captured step rules. Slider and ProgressBar share their
 named `Value` with the default property.
 Standalone ProgressBar COM validates Orientation and Scrolling against the
@@ -14,9 +14,10 @@ for `Style`, `LineStyle`, and `LabelEdit`. ListView COM validates `View`,
 editing prevents clicks from starting an edit in ListView and TreeView.
 
 The WFC ProgressBar host adapter scales the full `Single` range before
-sending the native position. Fractional ranges, large ranges, and bars
-resized in fullscreen keep the correct fill proportion. The adapter is
-compiled into WFC when it builds with this library revision.
+sending the native position. Fractional and large ranges keep their
+proportion in normal and fullscreen modes. The host draws smooth or
+segmented fill on both axes, including after `Orientation` or `Scrolling`
+changes. The adapter is compiled into WFC when it builds with this revision.
 
 Nine controls, 421 members and 118 events are listed in the
 type table. Existing tests cover the library and WFC integration, but per-

@@ -29,5 +29,17 @@ Case | Native position | Normal client | Fullscreen client | Style bits
 0..1 at 0.75, vertical smooth | 22500 | 19 x 218 | 101 x 1077 | 0x05
 
 Reading Min, Max and Value in the VB form returned their source values
-in both modes. The WFC checks measured positions and styles; they did
-not compare the replacement's painted pixels against the original.
+in both modes. A later screenshot showed the system window kept its
+creation-time rendering despite accepting the new style flags.
+
+WFC renders the control client area from the current flags as of 0.6.9.
+Using the same form above, extract the centerline fill by color:
+
+Case | Normal painted length | Fullscreen painted length
+Smooth horizontal (50%) | 108 of 216 | 538 of 1075
+Segmented horizontal (50%) | 219 of 436 to last chunk | 1086 of 2154 to last chunk
+Smooth vertical (75%) | 162 of 216 from bottom | 806 of 1075 from bottom
+
+The horizontal smooth and vertical fill had no gaps. The segmented
+fill had gaps between the chunks. TC-0002 also tests changing the
+styles after creation and before repainting the same window.
