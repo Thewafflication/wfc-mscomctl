@@ -318,6 +318,15 @@ public:
     // The input of the user (com_input.hpp).
     HRESULT input(const std::string& action,
                   const std::string& argument) override {
+        for (const char* kind :
+             {"Tab", "Panel", "Button", "Node", "ListItem", "ComboItem"}) {
+            if (const auto state = state_of_kind(kind)) {
+                if (com::input::key_or_mouse(state, action, argument)) {
+                    return S_OK;
+                }
+                break;
+            }
+        }
         if (const auto tabs = state_of_kind("Tab")) {
             com::input::tab_input(tabs, action, argument);
         } else if (const auto panels = state_of_kind("Panel")) {

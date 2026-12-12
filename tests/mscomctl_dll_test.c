@@ -747,6 +747,9 @@ static long wfc_sink_events[16];
 static int wfc_sink_count = 0;
 static int wfc_sink_cancel = 0;
 static int wfc_sink_rewrite = 0;
+/* The numbers the last event passed, in the order of its parameters. */
+static long wfc_sink_args[4];
+static UINT wfc_sink_argc = 0;
 
 static HRESULT __stdcall wfc_sink_qi(IDispatch* self, REFIID iid,
                                      void** object) {
@@ -803,6 +806,14 @@ static HRESULT __stdcall wfc_sink_invoke(IDispatch* self, DISPID id, REFIID iid,
     (void)arg;
     if (wfc_sink_count < 16) {
         wfc_sink_events[wfc_sink_count++] = (long)id;
+    }
+    wfc_sink_argc = params->cArgs < 4 ? params->cArgs : 4;
+    for (UINT i = 0; i < wfc_sink_argc; ++i) {
+        const VARIANT* given = &params->rgvarg[params->cArgs - 1 - i];
+        wfc_sink_args[i] = given->vt == VT_I2                ? given->iVal
+                           : given->vt == (VT_I2 | VT_BYREF) ? *given->piVal
+                           : given->vt == VT_I4              ? given->lVal
+                                                             : -9999;
     }
     if (params->cArgs == 2 && params->rgvarg[0].vt == (VT_BSTR | VT_BYREF) &&
         wfc_sink_rewrite) {
@@ -1195,9 +1206,51 @@ static void wfc_use_manual_label_edit(IDispatch* control) {
     wfc_free_exception(&error);
 }
 
+static void wfc_expect_numbers(const wchar_t* path, const char* what,
+                               UINT count, long a, long b, long c, long d) {
+    const long wanted[4] = {a, b, c, d};
+    if (wfc_sink_argc != count) {
+        wfc_check_fail(what, path);
+    }
+    for (UINT i = 0; i < count; ++i) {
+        if (wfc_sink_args[i] != wanted[i]) {
+            wfc_check_fail(what, path);
+        }
+    }
+}
+
 static void wfc_check_input(const wchar_t* dll_path) {
     VARIANT args[5];
     VARIANT value;
+
+    /* Keys and the mouse, forwarded by the host: KeyDown (-602), KeyPress
+     * (-603), KeyUp (-604), MouseDown (-605), MouseMove (-606) and MouseUp
+     * (-607) with the arguments of MSCOMCTL.OCX. */
+    {
+        IDispatch* strip =
+            wfc_create(dll_path, L"{05B6AB6B-6444-5494-AFE6-1D8431CB104B}",
+                       "no TabStrip in");
+        wfc_listen(strip, dll_path);
+        wfc_input(strip, L"keydown", L"65 1");
+        wfc_expect_numbers(dll_path, "KeyDown arguments in", 2, 65, 1, 0, 0);
+        wfc_expect_events(dll_path, "keydown is not KeyDown in", 1, -602, 0);
+        wfc_input(strip, L"keypress", L"97");
+        wfc_expect_numbers(dll_path, "KeyPress arguments in", 1, 97, 0, 0, 0);
+        wfc_expect_events(dll_path, "keypress is not KeyPress in", 1, -603, 0);
+        wfc_input(strip, L"keyup", L"65 0");
+        wfc_expect_events(dll_path, "keyup is not KeyUp in", 1, -604, 0);
+        wfc_input(strip, L"mousedown", L"1 2 10 20");
+        wfc_expect_numbers(dll_path, "MouseDown arguments in", 4, 1, 2, 10, 20);
+        wfc_expect_events(dll_path, "mousedown is not MouseDown in", 1, -605,
+                          0);
+        wfc_input(strip, L"mousemove", L"0 0 11 21");
+        wfc_expect_events(dll_path, "mousemove is not MouseMove in", 1, -606,
+                          0);
+        wfc_input(strip, L"mouseup", L"1 0 12 22");
+        wfc_expect_numbers(dll_path, "MouseUp arguments in", 4, 1, 0, 12, 22);
+        wfc_expect_events(dll_path, "mouseup is not MouseUp in", 1, -607, 0);
+        strip->lpVtbl->Release(strip);
+    }
 
     /* TreeView: click, expand, check, label edit. */
     {

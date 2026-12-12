@@ -132,6 +132,63 @@ inline void finish_edit(const StatePtr& state, const ItemPtr& item,
     }
 }
 
+// ----- Keys and the mouse
+
+// KeyDown and KeyUp `<KeyCode> <Shift>`, KeyPress `<KeyAscii>`, MouseDown,
+// MouseMove and MouseUp `<Button> <Shift> <x> <y>` (x and y in pixels): the
+// events a control sited in a form raises for the keyboard and the mouse,
+// with the arguments of MSCOMCTL.OCX (KeyCode and KeyAscii by reference).
+// False for any other action.
+[[nodiscard]] inline bool key_or_mouse(const StatePtr& state,
+                                       const std::string& action,
+                                       const std::string& rest) {
+    std::istringstream words(rest);
+    long first = 0;
+    long shift = 0;
+    long x = 0;
+    long y = 0;
+    words >> first >> shift >> x >> y;
+    const auto short_argument = [](const long number) {
+        VARIANT argument;
+        VariantInit(&argument);
+        argument.vt = VT_I2;
+        argument.iVal = static_cast<SHORT>(number);
+        return argument;
+    };
+    if (action == "keydown" || action == "keyup" || action == "keypress") {
+        SHORT code = static_cast<SHORT>(first);
+        std::vector<VARIANT> arguments(1);
+        VariantInit(&arguments[0]);
+        arguments[0].vt = VT_I2 | VT_BYREF;
+        arguments[0].piVal = &code;
+        if (action != "keypress") {
+            arguments.push_back(short_argument(shift));
+        }
+        state->emit_with(action == "keydown" ? "KeyDown"
+                         : action == "keyup" ? "KeyUp"
+                                             : "KeyPress",
+                         arguments);
+        return true;
+    }
+    if (action == "mousedown" || action == "mousemove" || action == "mouseup") {
+        std::vector<VARIANT> arguments{short_argument(first),
+                                       short_argument(shift)};
+        for (const long place : {x, y}) {
+            VARIANT argument;
+            VariantInit(&argument);
+            argument.vt = VT_I4;
+            argument.lVal = place;
+            arguments.push_back(argument);
+        }
+        state->emit_with(action == "mousedown"   ? "MouseDown"
+                         : action == "mousemove" ? "MouseMove"
+                                                 : "MouseUp",
+                         arguments);
+        return true;
+    }
+    return false;
+}
+
 // ----- Tabs, panels, buttons and the combo
 
 inline void tab_input(const StatePtr& tabs, const std::string& action,

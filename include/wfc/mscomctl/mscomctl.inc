@@ -4146,6 +4146,7 @@ namespace {
     ui::CommonItem result;
     result.text = text_of_prop(item, text_name);
     result.key = text_of_prop(item, "key");
+    result.tip = text_of_prop(item, "tooltiptext");
     result.selected = flag(item, "selected");
     result.checked = flag(item, "checked");
     result.bold = flag(item, "bold");
@@ -4249,6 +4250,9 @@ ui::CommonSnapshot comctl_snapshot(Interpreter& in, ControlObject& control) {
     snapshot.vertical = number_property(control, "orientation") == 1.0;
     snapshot.smooth = number_property(control, "scrolling") == 1.0;
     snapshot.checkboxes = control_flag(control, "checkboxes");
+    if (control.values.contains("showtips")) {
+        snapshot.show_tips = number_property(control, "showtips") != 0.0;
+    }
     // (The list view itself shows grid lines and full-row selection only in
     // report view.)
     snapshot.gridlines = control_flag(control, "gridlines");

@@ -88,8 +88,14 @@ item is present, tested and passing in CI; an unchecked one is planned.
   - [x] The input of the user for a COM client (`WfcInput`: clicks,
         selection, check boxes, expand and collapse, keys, label edits,
         buttons, panels) with its events, `src/com_input.hpp`.
-  - [ ] Key and mouse events (KeyDown, MouseDown ...) of a COM control,
-        which need a window.
+  - [x] Key and mouse events of a COM control: the host forwards them
+        through `WfcInput` (`keydown`, `keypress`, `keyup`, `mousedown`,
+        `mousemove`, `mouseup`), which raises KeyDown, KeyPress, KeyUp,
+        MouseDown, MouseMove and MouseUp with the arguments of
+        MSCOMCTL.OCX. A KeyCode or KeyAscii the program changes is not
+        returned to the host.
+  - [x] The `ToolTipText` of buttons, tabs and panels and `ShowTips` reach
+        the window host (the snapshot of `mscomctl.inc`).
 - [x] A C test creates the control through COM and calls a few members
       (`wfc_check_create` in `tests/dll_check.h`).
 
