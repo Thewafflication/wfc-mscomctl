@@ -123,6 +123,17 @@ int main() {
     expect(text_before("a", "b") && !text_before("\xC3", "A"),
            "bytes compare as unsigned");
 
+    // SortKey (measured, WFC's control-probe-6).
+    expect(valid_sort_key(0, 0) && valid_sort_key(2, 3) &&
+               !valid_sort_key(3, 3) && !valid_sort_key(1, 1) &&
+               !valid_sort_key(-1, 3),
+           "SortKey is 0 or the index of a column header");
+    expect(sort_key_after_removal(2, 2) == 0 &&
+               sort_key_after_removal(2, 0) == 1 &&
+               sort_key_after_removal(1, 3) == 1 &&
+               sort_key_after_removal(0, 0) == 0,
+           "SortKey stays with its column");
+
     if (failures == 0) {
         std::puts("list: ok");
     }

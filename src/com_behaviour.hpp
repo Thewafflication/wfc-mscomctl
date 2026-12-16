@@ -219,6 +219,12 @@ public:
                 return S_OK;
             }
         }
+        if (const auto headers = state_of_kind("ColumnHeader");
+            headers != nullptr && member == "sortkey") {
+            result->vt = VT_I2;
+            result->iVal = static_cast<SHORT>(headers->sort_key);
+            return S_OK;
+        }
         if (const auto images = state_of_kind("ListImage");
             images != nullptr && images->image_width > 0 &&
             (member == "imagewidth" || member == "imageheight")) {
@@ -232,6 +238,10 @@ public:
 
     HRESULT put(const std::string& member, const Index&, const VARIANT& value,
                 long* error, std::vector<std::string>* events) override {
+        if (read_only(member)) {
+            *error = 383;
+            return E_FAIL;
+        }
         record_flag(member, value);
         if (member == "imagelist" || member == "icons" ||
             member == "smallicons" || member == "hotimagelist" ||
@@ -270,6 +280,20 @@ public:
                 return E_FAIL;
             }
             return S_FALSE;
+        }
+        if (const auto headers = state_of_kind("ColumnHeader");
+            headers != nullptr && member == "sortkey") {
+            long key = 0;
+            if (!com::detail::to_long(value, &key)) {
+                *error = 13;
+                return E_FAIL;
+            }
+            if (!valid_sort_key(key, headers->items.size())) {
+                *error = 380;
+                return E_FAIL;
+            }
+            headers->sort_key = key;
+            return S_OK;
         }
         if (const auto combo = state_of_kind("ComboItem")) {
             const HRESULT handled = put_combo(*combo, member, value, events);
@@ -419,6 +443,21 @@ private:
         return S_OK;
     }
 
+    static void store_range(com::ListState& combo, const TextRange range) {
+        combo.sel_start = static_cast<double>(range.start);
+        combo.sel_length = static_cast<double>(range.length);
+    }
+
+    // ShowTips, and HotTracking of a TabStrip, are set at design time.
+    bool read_only(const std::string& member) {
+        if (member == "showtips") {
+            return state_of_kind("Tab") != nullptr ||
+                   state_of_kind("Button") != nullptr ||
+                   state_of_kind("Panel") != nullptr;
+        }
+        return member == "hottracking" && state_of_kind("Tab") != nullptr;
+    }
+
     // Text, SelStart, SelLength and SelText of an ImageCombo (images.hpp).
     static HRESULT put_combo(com::ListState& combo, const std::string& member,
                              const VARIANT& value,
@@ -426,8 +465,12 @@ private:
         if (member == "selstart" || member == "sellength") {
             long number = 0;
             if (com::detail::to_long(value, &number)) {
-                (member == "selstart" ? combo.sel_start : combo.sel_length) =
-                    static_cast<double>(number);
+                const auto range = selected_range(
+                    combo.text.size(), combo.sel_start, combo.sel_length);
+                store_range(combo,
+                            member == "selstart"
+                                ? move_start(range, number)
+                                : set_length(range, number, combo.text.size()));
             }
             return S_OK;
         }
@@ -441,14 +484,17 @@ private:
         const std::string wanted = com::detail::narrow(converted.bstrVal);
         VariantClear(&converted);
         if (member == "seltext") {
+            const auto range = selected_range(
+                combo.text.size(), combo.sel_start, combo.sel_length);
             combo.text = replace_selected(combo.text, combo.sel_start,
                                           combo.sel_length, wanted);
-            combo.sel_length = static_cast<double>(wanted.size());
+            store_range(combo, {range.start + wanted.size(), 0});
             events->push_back("Change");
             return S_OK;
         }
         const bool changed = combo.text != wanted;
         combo.text = wanted;
+        store_range(combo, {});
         // The selection follows the text when an item has exactly that text.
         std::vector<std::string> texts;
         for (const auto& item : combo.items) {

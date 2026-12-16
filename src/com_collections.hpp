@@ -326,6 +326,7 @@ struct ListState {
     std::string text;  // an ImageCombo: Text, SelStart and SelLength
     double sel_start = 0.0;
     double sel_length = 0.0;
+    long sort_key = 0;  // the ColumnHeaders of a ListView: its SortKey
 
     // Raises an event without arguments, or (cancellable) with Cancel; true
     // when a sink set Cancel.
@@ -648,6 +649,8 @@ inline void select_item_notify(ListState& state,
     state.selected = item;
     if (style == 'c') {
         state.text = detail::text_of(*item, "text");
+        state.sel_start = 0.0;  // the whole text is selected
+        state.sel_length = static_cast<double>(state.text.size());
         state.emit("Click");
         state.emit("Change");
     }
@@ -1201,6 +1204,7 @@ public:
                     item->kids.clear();
                 }
                 state_->items.clear();
+                state_->sort_key = 0;
                 state_->roots.clear();
                 state_->selected.reset();
                 return S_OK;
@@ -1270,6 +1274,8 @@ private:
                                    ? state_->items[next]
                                    : nullptr;
         }
+        state_->sort_key =
+            sort_key_after_removal(state_->sort_key, lookup.position);
         state_->items.erase(state_->items.begin() +
                             static_cast<std::ptrdiff_t>(lookup.position));
         return S_OK;

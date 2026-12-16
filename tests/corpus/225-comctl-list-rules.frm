@@ -71,8 +71,13 @@ Private Sub Form_Load()
     List1.SortOrder = lvwAscending
     List1.SortKey = 1
     Order "key 1", List1
-    List1.SortKey = 5
-    Order "key past", List1
+    On Error Resume Next
+    List1.SortKey = List1.ColumnHeaders.Count
+    Debug.Print "key past"; Err.Number; List1.SortKey
+    Err.Clear
+    List1.SortKey = -1
+    Debug.Print "key negative"; Err.Number; List1.SortKey
+    On Error GoTo 0
     List1.SortKey = 0
     Order "key 0", List1
 

@@ -1,6 +1,6 @@
 # wfc-mscomctl: compatibility with mscomctl.ocx
 
-Target: **MSCOMCTL.OCX 6.1.98 (Visual Basic 6.0 SP6)**. Library version: **0.6.6**.
+Target: **MSCOMCTL.OCX 6.1.98 (Visual Basic 6.0 SP6)**. Library version: **0.6.9** and the changes since.
 
 Generated from the type library of MSCOMCTL.OCX 2.0 retained in the WFC evidence.
 
@@ -36,20 +36,41 @@ Standalone TabStrip uses the captured Long defaults and allowed values for
 `Style`, `TabWidthStyle`, `Placement` and `TabStyle` (REQ-0018, TC-0009).
 Writes outside those ranges raise error 380.
 
+## Measured behaviour
+
+WFC asked MSCOMCTL.OCX 6.00.8177 under Visual Basic 6 and compares every
+answer in its tests (`evidence/reference/control-probe` and `control-probe-6`
+there):
+
+- **Scalar properties** of the nine controls: 741 defaults, writes and errors.
+  No known difference remains.
+- **Run time read-only**: `ShowTips` of TabStrip, Toolbar and StatusBar and
+  `HotTracking` of TabStrip raise 383.
+- **ListView.SortKey** takes 0 and the index of an existing column header
+  (else 380), follows its column when headers are removed, and becomes 0 with
+  its own column.
+- **ImageCombo**: `Text` clears the selection, an item selects its whole text,
+  `SelText` leaves the caret behind the new text. `SelStart` moves only the
+  start and cannot pass the end of the selection; a negative `SelLength`
+  selects backwards.
+
+The evaluator and the COM objects share these rules; `TC-0007`, `TC-0008`,
+`TC-0009`, `TC-0015`, `TC-0021` and `TC-0022` check them.
+
 ## Registration
 
 | Item | WFC | Microsoft |
 | --- | --- | --- |
 | ProgID and class id | `WFC.MSComctlLib.<Class>`, a fixed UUID per class | `MSComctlLib.<Class>`, the Microsoft class id |
 | Selected by | the default | `WFC_REGISTER_MICROSOFT_IDS=1` (the previous server is saved and restored on unregister) |
-| COM creation | `DllGetClassObject` returns a class factory for listed classes; objects expose table-driven `IDispatch` | n/a |
+| COM creation | `DllGetClassObject` returns a class factory for listed classes; objects are `IDispatch` controls with the collections and rules of `src/com_*.hpp` | n/a |
 
 ## Known gaps
 
-- Per-member behaviour is not measured yet; the table lists every member of the type library, and the behaviour is that of the WFC evaluator.
-- COM-created objects expose the member table, but do not provide the full
-  control behavior of the WFC evaluator; see `src/registration.cpp` and
-  `tests/dll_check.h`.
+- The scalar properties are measured (see *Measured behaviour*). Drawing, most
+  event orders and the members that take or return objects are not.
+- COM-created objects have no window of their own; a host forwards the user's
+  input through `WfcInput` (`src/com_input.hpp`).
 
 ## How it is checked
 

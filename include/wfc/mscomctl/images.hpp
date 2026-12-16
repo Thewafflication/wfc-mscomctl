@@ -168,6 +168,32 @@ struct TextRange {
     return std::string(text.substr(range.start, range.length));
 }
 
+// The selection of the edit field, as MSCOMCTL.OCX keeps it (measured with
+// Visual Basic 6, WFC's control-probe-6): always inside the text.
+
+// SelStart = wanted moves only the start: the end of the selection stays, and
+// the start cannot pass it. A negative start goes to the end too.
+[[nodiscard]] constexpr TextRange move_start(const TextRange range,
+                                             const long wanted) {
+    const std::size_t end = range.start + range.length;
+    const std::size_t start =
+        wanted < 0 ? end : std::min(static_cast<std::size_t>(wanted), end);
+    return {start, end - start};
+}
+
+// SelLength = wanted. A negative length selects backwards from the start, and
+// one that ends before the text selects to its end, as EM_SETSEL does.
+[[nodiscard]] constexpr TextRange set_length(const TextRange range,
+                                             const long wanted,
+                                             const std::size_t text_size) {
+    const long long target = static_cast<long long>(range.start) + wanted;
+    const std::size_t end =
+        target < 0 ? text_size
+                   : std::min(static_cast<std::size_t>(target), text_size);
+    return {std::min(range.start, end),
+            std::max(range.start, end) - std::min(range.start, end)};
+}
+
 // SelText = inserted: replaces the selected part.
 [[nodiscard]] inline std::string replace_selected(
     const std::string_view text, const double sel_start,

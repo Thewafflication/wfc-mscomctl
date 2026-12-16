@@ -1163,6 +1163,13 @@ bool ComctlCollection::get(Interpreter& in, const std::string& member,
             return true;
         }
         auto& current = list_of(*control, ref);
+        if (ref.kind == "columnheader") {
+            control->values["sortkey"] =
+                Value{static_cast<Int16>(wfc::mscomctl::sort_key_after_removal(
+                    static_cast<long>(
+                        FormSupport::number_of(*control, "sortkey")),
+                    position_of(current, found) - 1U))};
+        }
         current.erase(std::remove(current.begin(), current.end(), found),
                       current.end());
         ComctlHooks::changed(in, *control);
@@ -1177,6 +1184,9 @@ bool ComctlCollection::get(Interpreter& in, const std::string& member,
             }
         }
         list_of(*control, ref).clear();
+        if (ref.kind == "columnheader") {
+            control->values["sortkey"] = Value{Int16{0}};
+        }
         if (ref.kind == "node") {
             state_of(*control).root_kids.clear();
         }
@@ -1418,6 +1428,27 @@ bool ComctlSupport::get(Interpreter& in, ControlObject& self,
     return comctl_control_get(in, self, member, arguments, result, failure);
 }
 
+// Properties that a program cannot set (measured with Visual Basic 6,
+// evidence/reference/control-probe-6).
+[[nodiscard]] static bool design_time_only(const ControlObject& self,
+                                           const std::string& member,
+                                           NativeFailure& failure) {
+    if ((member == "showtips" &&
+         (self.class_key == "tabstrip" || self.class_key == "toolbar" ||
+          self.class_key == "statusbar")) ||
+        (member == "hottracking" && self.class_key == "tabstrip")) {
+        failure = NativeFailure{383, "Property is read-only"};
+        return true;
+    }
+    if ((member == "orientation" && self.class_key == "updown") ||
+        ((member == "center" || member == "backstyle") &&
+         self.class_key == "animation")) {
+        failure = NativeFailure{382, "Property cannot be set at run time"};
+        return true;
+    }
+    return false;
+}
+
 bool ComctlSupport::put(Interpreter& in, ControlObject& self,
                         const std::string& member_name,
                         std::vector<CallArgument>& arguments,
@@ -1432,6 +1463,13 @@ bool ComctlSupport::put(Interpreter& in, ControlObject& self,
             list != nullptr && list->class_key == "imagelist") {
             list->values["_bound"] = Value{true};
         }
+    }
+    if (design_time_only(self, member, failure)) {
+        return true;
+    }
+    if (self.class_key == "imagecombo") {
+        // What the user selected stays when the window is filled again.
+        FormSupport::pull_edit_selection(in, self);
     }
     const bool progress = self.class_key == "progressbar";
     const bool slider = self.class_key == "slider";
@@ -3037,6 +3075,12 @@ void select_list_item(ControlObject& control, const ItemPtr& item,
                              failure)) {
             return true;
         }
+        if (member == "sortkey" && !wfc::mscomctl::valid_sort_key(
+                                       static_cast<long>(as_double(converted)),
+                                       top_list(self, "columnheader").size())) {
+            failure = NativeFailure{380, "Invalid property value"};
+            return true;
+        }
         self.values[member] = member == "sorted"
                                   ? converted
                                   : normalized(converted, "XConstants");
@@ -3170,6 +3214,21 @@ void select_list_item(ControlObject& control, const ItemPtr& item,
 
 // Selects `item` (or nothing): the text follows; with `notify` Click and
 // Change run.
+// The selected part of the text. The user can change it in the window.
+[[nodiscard]] wfc::mscomctl::TextRange combo_selection(Interpreter& in,
+                                                       ControlObject& self) {
+    FormSupport::pull_edit_selection(in, self);
+    return wfc::mscomctl::selected_range(combo_text(self).size(),
+                                         number_property(self, "selstart"),
+                                         number_property(self, "sellength"));
+}
+
+void store_selection(ControlObject& self,
+                     const wfc::mscomctl::TextRange range) {
+    self.values["selstart"] = Value{static_cast<Integer>(range.start)};
+    self.values["sellength"] = Value{static_cast<Integer>(range.length)};
+}
+
 [[nodiscard]] bool select_combo_item(Interpreter& in, ControlObject& control,
                                      const ItemPtr& item, const bool notify) {
     for (const auto& other : top_list(control, "comboitem")) {
@@ -3177,6 +3236,8 @@ void select_list_item(ControlObject& control, const ItemPtr& item,
     }
     if (item != nullptr) {
         control.values["text"] = item->p.at("text");
+        // The whole text of the item is selected.
+        store_selection(control, {0, combo_text(control).size()});
     }
     if (!notify) {
         return true;
@@ -3185,8 +3246,8 @@ void select_list_item(ControlObject& control, const ItemPtr& item,
            raise_event(in, control, "Change", {});
 }
 
-[[nodiscard]] bool combo_member(ControlObject& self, const std::string& member,
-                                Value& result) {
+[[nodiscard]] bool combo_member(Interpreter& in, ControlObject& self,
+                                const std::string& member, Value& result) {
     if (member == "selecteditem") {
         result = combo_item_value(self, selected_combo_item(self));
         return true;
@@ -3201,10 +3262,12 @@ void select_list_item(ControlObject& control, const ItemPtr& item,
         result = Value{combo_text(self)};
         return true;
     }
-    if (member == "seltext") {
-        result = Value{wfc::mscomctl::selected_text(
-            combo_text(self), number_property(self, "selstart"),
-            number_property(self, "sellength"))};
+    if (member == "selstart" || member == "sellength" || member == "seltext") {
+        const auto range = combo_selection(in, self);
+        result = member == "seltext"
+                     ? Value{combo_text(self).substr(range.start, range.length)}
+                     : Value{static_cast<Integer>(
+                           member == "selstart" ? range.start : range.length)};
         return true;
     }
     return false;
@@ -3240,7 +3303,9 @@ void select_list_item(ControlObject& control, const ItemPtr& item,
         const bool changed =
             combo_text(self) != std::get<std::string>(converted);
         self.values["text"] = converted;
-        // The selection follows the text when an item has exactly that text.
+        store_selection(self, {});
+        // The selected item follows the text when an item has exactly that
+        // text.
         ItemPtr match;
         std::vector<std::string> texts;
         for (const auto& item : top_list(self, "comboitem")) {
@@ -3259,16 +3324,32 @@ void select_list_item(ControlObject& control, const ItemPtr& item,
         }
         return true;
     }
+    if (member == "selstart" || member == "sellength") {
+        Value converted = value;
+        if (!coerce_property(in, converted, "Long", failure)) {
+            return true;
+        }
+        const long wanted = static_cast<long>(as_double(converted));
+        const auto range = combo_selection(in, self);
+        store_selection(
+            self, member == "selstart"
+                      ? wfc::mscomctl::move_start(range, wanted)
+                      : wfc::mscomctl::set_length(range, wanted,
+                                                  combo_text(self).size()));
+        return true;
+    }
     if (member == "seltext") {
         Value converted = value;
         if (!coerce_property(in, converted, "String", failure)) {
             return true;
         }
         const std::string inserted = std::get<std::string>(converted);
+        const auto range = combo_selection(in, self);
         self.values["text"] = Value{wfc::mscomctl::replace_selected(
-            combo_text(self), number_property(self, "selstart"),
-            number_property(self, "sellength"), inserted)};
-        self.values["sellength"] = Value{static_cast<Integer>(inserted.size())};
+            combo_text(self), static_cast<double>(range.start),
+            static_cast<double>(range.length), inserted)};
+        // The caret goes behind the new text, nothing is selected.
+        store_selection(self, {range.start + inserted.size(), 0});
         if (!raise_event(in, self, "Change", {})) {
             failure = FormSupport::reported();
         }
@@ -3599,7 +3680,8 @@ bool comctl_control_get(Interpreter& in, ControlObject& self,
         list_member(in, self, member, arguments, result, failure)) {
         return true;
     }
-    if (self.class_key == "imagecombo" && combo_member(self, member, result)) {
+    if (self.class_key == "imagecombo" &&
+        combo_member(in, self, member, result)) {
         return true;
     }
     if (self.class_key == "tabstrip") {
@@ -4431,6 +4513,11 @@ void comctl_push(Interpreter& in, ControlObject& control) {
     }
     auto& host = *FormSupport::runtime(in).host;
     host.sync_common(control.window, comctl_snapshot(in, control));
+    if (control.class_key == "imagecombo") {
+        NativeFailure ignored;
+        static_cast<void>(
+            FormSupport::push_edit_selection(in, control, false, ignored));
+    }
 #ifdef _WIN32
     if (control.class_key == "progressbar") {
         wfc::mscomctl::update_progress_bar_paint(

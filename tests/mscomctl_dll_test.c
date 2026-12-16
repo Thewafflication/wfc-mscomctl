@@ -951,7 +951,7 @@ static void wfc_check_more(const wchar_t* dll_path) {
         wfc_number(&value, 3);
         wfc_call(combo, L"SelLength", DISPATCH_PROPERTYPUT, &value, 1, NULL,
                  NULL);
-        if (!wfc_property_is(combo, L"SelText", L"ust")) {
+        if (!wfc_property_is(combo, L"SelText", L"cus")) {
             wfc_check_fail("SelText is wrong in", dll_path);
         }
         value.vt = VT_DISPATCH;
@@ -1470,6 +1470,108 @@ static void wfc_check_input(const wchar_t* dll_path) {
     printf("the input of the user works through WfcInput\n");
 }
 
+/* A property put that raises `error`, or succeeds when it is 0. */
+static void wfc_expect_put(const wchar_t* path, IDispatch* control,
+                           const wchar_t* name, long number, long error) {
+    EXCEPINFO exception;
+    VARIANT value;
+    HRESULT hr;
+    memset(&exception, 0, sizeof(exception));
+    wfc_number(&value, number);
+    hr = wfc_call(control, name, DISPATCH_PROPERTYPUT, &value, 1, NULL,
+                  &exception);
+    if (error == 0
+            ? hr != S_OK
+            : hr != DISP_E_EXCEPTION || (exception.scode & 0xFFFF) != error) {
+        wfc_check_fail("a property put has the wrong result in", path);
+    }
+    wfc_free_exception(&exception);
+}
+
+static void wfc_expect_selection(const wchar_t* path, IDispatch* combo,
+                                 long start, long length) {
+    if (wfc_property_number(combo, L"SelStart") != start ||
+        wfc_property_number(combo, L"SelLength") != length) {
+        printf("SelStart %ld, SelLength %ld; expected %ld, %ld\n",
+               wfc_property_number(combo, L"SelStart"),
+               wfc_property_number(combo, L"SelLength"), start, length);
+        wfc_check_fail("the selection of the ImageCombo is wrong in", path);
+    }
+}
+
+/* What a program cannot set, SortKey and the selection of an ImageCombo
+ * (measured with Visual Basic 6, WFC's control-probe-6). */
+static void wfc_check_measured(const wchar_t* dll_path) {
+    static const wchar_t* const kTips[] = {
+        L"{05B6AB6B-6444-5494-AFE6-1D8431CB104B}", /* TabStrip */
+        L"{EEBB0901-096F-52EB-A609-86815871912F}", /* Toolbar */
+        L"{11033AF3-05F7-58AE-93B1-596BB33150BB}", /* StatusBar */
+    };
+    VARIANT args[3];
+    size_t i;
+    for (i = 0; i < sizeof(kTips) / sizeof(kTips[0]); ++i) {
+        IDispatch* bar = wfc_create(dll_path, kTips[i], "no control in");
+        wfc_expect_put(dll_path, bar, L"ShowTips", 0, 383);
+        if (i == 0) {
+            wfc_expect_put(dll_path, bar, L"HotTracking", 1, 383);
+        }
+        bar->lpVtbl->Release(bar);
+    }
+    {
+        IDispatch* list =
+            wfc_create(dll_path, L"{2C1007A3-9018-519F-A902-87E3E466A897}",
+                       "no ListView in");
+        IDispatch* headers = wfc_collection(list, L"ColumnHeaders", dll_path);
+        wfc_expect_put(dll_path, list, L"SortKey", 0, 0);
+        wfc_expect_put(dll_path, list, L"SortKey", 1, 380);
+        for (i = 0; i < 3; ++i) {
+            wfc_missing(&args[0]);
+            wfc_missing(&args[1]);
+            wfc_text(&args[2], L"column");
+            wfc_add(headers, args, 3, NULL);
+        }
+        wfc_expect_put(dll_path, list, L"SortKey", 3, 380);
+        wfc_expect_put(dll_path, list, L"SortKey", -1, 380);
+        wfc_expect_put(dll_path, list, L"SortKey", 2, 0);
+        wfc_number(&args[0], 1);
+        wfc_call(headers, L"Remove", DISPATCH_METHOD, args, 1, NULL, NULL);
+        if (wfc_property_number(list, L"SortKey") != 1) {
+            wfc_check_fail("SortKey did not follow its column in", dll_path);
+        }
+        wfc_call(headers, L"Clear", DISPATCH_METHOD, NULL, 0, NULL, NULL);
+        if (wfc_property_number(list, L"SortKey") != 0) {
+            wfc_check_fail("SortKey outlived the columns in", dll_path);
+        }
+        headers->lpVtbl->Release(headers);
+        list->lpVtbl->Release(list);
+    }
+    {
+        IDispatch* combo =
+            wfc_create(dll_path, L"{8E6ABCF0-6E14-5091-9BE5-B04948C170AE}",
+                       "no ImageCombo in");
+        wfc_text(&args[0], L"hello");
+        wfc_call(combo, L"Text", DISPATCH_PROPERTYPUT, args, 1, NULL, NULL);
+        wfc_expect_selection(dll_path, combo, 0, 0);
+        wfc_expect_put(dll_path, combo, L"SelStart", 2, 0);
+        wfc_expect_selection(dll_path, combo, 0, 0);
+        wfc_expect_put(dll_path, combo, L"SelLength", 9, 0);
+        wfc_expect_selection(dll_path, combo, 0, 5);
+        wfc_expect_put(dll_path, combo, L"SelStart", 2, 0);
+        wfc_expect_selection(dll_path, combo, 2, 3);
+        wfc_expect_put(dll_path, combo, L"SelLength", -1, 0);
+        wfc_expect_selection(dll_path, combo, 1, 1);
+        wfc_text(&args[0], L"XY");
+        wfc_call(combo, L"SelText", DISPATCH_PROPERTYPUT, args, 1, NULL, NULL);
+        wfc_expect_selection(dll_path, combo, 3, 0);
+        if (!wfc_property_is(combo, L"Text", L"hXYllo")) {
+            wfc_check_fail("SelText did not replace the selection in",
+                           dll_path);
+        }
+        combo->lpVtbl->Release(combo);
+    }
+    printf("the rules measured with Visual Basic 6 hold through COM\n");
+}
+
 int main(int argc, char** argv) {
     int checked = wfc_check_dll(argc, argv, L"mscomctl", kClasses,
                                 sizeof(kClasses) / sizeof(kClasses[0]));
@@ -1484,6 +1586,7 @@ int main(int argc, char** argv) {
     wfc_check_collections(wfc_check_widen(argv[1]));
     wfc_check_more(wfc_check_widen(argv[1]));
     wfc_check_input(wfc_check_widen(argv[1]));
+    wfc_check_measured(wfc_check_widen(argv[1]));
     return wfc_check_create(wfc_check_widen(argv[1]),
                             L"{05B6AB6B-6444-5494-AFE6-1D8431CB104B}",
                             L"Enabled", L"Refresh");

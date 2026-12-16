@@ -91,6 +91,25 @@ int main() {
     expect(replace_selected("abcdef", 20, 0, "!") == "abcdef!",
            "inserting beyond the end appends");
 
+    // The selection of an ImageCombo (measured, WFC's control-probe-6).
+    const auto is = [](const wfc::mscomctl::TextRange range,
+                       const std::size_t start, const std::size_t length) {
+        return range.start == start && range.length == length;
+    };
+    expect(is(move_start({0, 0}, 1), 0, 0),
+           "SelStart does not pass the end of the selection");
+    expect(is(move_start({0, 4}, 3), 3, 1) && is(move_start({3, 1}, 0), 0, 4),
+           "SelStart keeps the end of the selection");
+    expect(is(move_start({1, 2}, -1), 3, 0) && is(move_start({1, 2}, 9), 3, 0),
+           "a SelStart out of range goes to the end of the selection");
+    expect(is(set_length({0, 0}, 3, 6), 0, 3) &&
+               is(set_length({2, 1}, 9, 5), 2, 3) &&
+               is(set_length({2, 1}, 0, 5), 2, 0),
+           "SelLength stops at the end of the text");
+    expect(is(set_length({2, 1}, -1, 5), 1, 1) &&
+               is(set_length({0, 2}, -1, 5), 0, 5),
+           "a negative SelLength selects backwards, or everything");
+
     if (failures == 0) {
         std::puts("images: ok");
     }

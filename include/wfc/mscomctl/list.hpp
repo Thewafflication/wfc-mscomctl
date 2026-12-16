@@ -101,6 +101,22 @@ struct ListOptions {
     return std::nullopt;
 }
 
+// The keys SortKey takes: 0, and the index of a column header (any other
+// value is error 380, measured with Visual Basic 6).
+[[nodiscard]] constexpr bool valid_sort_key(const long sort_key,
+                                            const std::size_t headers) {
+    return sort_key == 0 ||
+           (sort_key > 0 && static_cast<std::size_t>(sort_key) < headers);
+}
+
+// SortKey after the column header at `removed` (0-based) is removed: it stays
+// with its column, and goes to 0 when that column is the one removed.
+[[nodiscard]] constexpr long sort_key_after_removal(const long sort_key,
+                                                    const std::size_t removed) {
+    const long gone = static_cast<long>(removed);
+    return sort_key == gone ? 0 : sort_key > gone ? sort_key - 1 : sort_key;
+}
+
 // SortOrder: lvwAscending (0) or lvwDescending (1).
 [[nodiscard]] inline bool list_precedes(const std::string_view left,
                                         const std::string_view right,

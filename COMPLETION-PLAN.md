@@ -7,8 +7,9 @@
 ## Baseline and scope
 
 Nine controls, 421 members and 118 events are listed in the type table.
-Existing tests cover the library and WFC integration, but per-member behavior
-is not measured. The standalone factory and its limits are recorded in
+Existing tests cover the library and WFC integration. The scalar properties
+are measured under Visual Basic 6; drawing and most event orders are not. The
+results, the standalone factory and its limits are recorded in
 COMPATIBILITY.md.
 
 This plan defines proposed work, not a claim that compatibility has been

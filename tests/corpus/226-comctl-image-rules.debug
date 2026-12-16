@@ -60,13 +60,13 @@ g             green
 nothing err= 0 
 -             [green]
 number err= 13 
-[]
+[abcd]
 [ef]
 negative start err= 0 
 negative length err= 0 
-[]            -2            -2 
-ab-ef          2             1 
-ab-ef!         20            1 
+[ef]           4             2 
+ab-ef          3             0 
+ab-!ef         4             0 
 combo index 9 err= 35600 
 combo index 0 err= 35600 
 combo dup key err= 35602 

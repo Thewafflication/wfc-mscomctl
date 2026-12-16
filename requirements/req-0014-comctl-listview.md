@@ -27,6 +27,9 @@
 - **Sorting.** `Sorted` sorts the items by `SortKey` (0: item text; *n*: sub item
   *n*) without regard to case, ascending or (`SortOrder = lvwDescending`)
   descending, and keeps them sorted as items are added; indexes follow.
+  `SortKey` is 0 or the index of an existing column header; another value
+  raises 380 and changes nothing. It follows its column when a header before
+  it is removed and becomes 0 when its own header is removed.
 - **Search and hit test.** `FindItem(String, Where, Index, Match)` searches the
   text (`lvwText`), sub item texts (`lvwSubItem`) or tags (`lvwTag`) from `Index`
   on, matching whole text or (`lvwPartial`) a prefix, ignoring case; it returns

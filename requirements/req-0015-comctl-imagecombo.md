@@ -17,8 +17,13 @@
   whose text matches (ignoring case), else none. Removing the selected item clears
   the selection and keeps the text.
 - **Selection text.** `SelStart`, `SelLength` and `SelText` address a part of
-  `Text`; assigning `SelText` replaces that part, sets `SelLength` to the new
-  length and raises `Change`.
+  `Text`. Assigning `Text` selects nothing at the start; selecting an item
+  selects its whole text. `SelStart` moves only the start: the end of the
+  selection stays and the start cannot pass it (a value out of range, also a
+  negative one, gives the end). `SelLength` stops at the end of the text; a
+  negative one selects backwards, or everything when it would end before the
+  text. Assigning `SelText` replaces the part, leaves the caret behind the new
+  text with nothing selected and raises `Change`.
 - **Locking.** With `Locked = True` the user cannot edit the text or change the
   selection by typing; code is unaffected.
 - **User actions (scripted).** `ui <combo> select <item>` selects (`Click`,
