@@ -1312,8 +1312,11 @@ namespace {
 [[nodiscard]] bool updown_input(Interpreter& in, ControlObject& self,
                                 const std::string& action,
                                 const std::string& rest);
+void updown_sync_in(Interpreter& in, ControlObject& self);
 void updown_sync_out(Interpreter& in, ControlObject& self);
-[[nodiscard]] wfc::mscomctl2::UpDownModel updown_model(ControlObject& self);
+[[nodiscard]] bool updown_put(Interpreter& in, ControlObject& self,
+                              const std::string& member, const Value& value,
+                              NativeFailure& failure);
 [[nodiscard]] bool monthview_input(Interpreter& in, ControlObject& self,
                                    const std::string& action,
                                    const std::string& rest);
@@ -1471,10 +1474,13 @@ bool ComctlSupport::put(Interpreter& in, ControlObject& self,
         // What the user selected stays when the window is filled again.
         FormSupport::pull_edit_selection(in, self);
     }
+    if (self.class_key == "updown" &&
+        updown_put(in, self, member, value, failure)) {
+        return true;
+    }
     const bool progress = self.class_key == "progressbar";
     const bool slider = self.class_key == "slider";
-    const bool updown = self.class_key == "updown";
-    if ((progress || slider || updown) &&
+    if ((progress || slider) &&
         (member == "value" || member == "min" || member == "max")) {
         Value converted = value;
         if (!coerce_row(in, self, member, converted, failure)) {
@@ -1484,33 +1490,17 @@ bool ComctlSupport::put(Interpreter& in, ControlObject& self,
         double maximum = number_property(self, "max");
         double current = number_property(self, "value");
         const double wanted = as_double(converted);
-        if (updown) {
-            // The rules of the UpDown are the library's (updown.hpp).
-            auto model = updown_model(self);
-            const long number = static_cast<long>(wanted);
-            const auto outcome = member == "min"   ? model.set_min(number)
-                                 : member == "max" ? model.set_max(number)
-                                                   : model.set_value(number);
-            if (!outcome.valid) {
-                failure = NativeFailure{380, "Invalid property value"};
-                return true;
-            }
-            minimum = static_cast<double>(model.min());
-            maximum = static_cast<double>(model.max());
-        } else {
-            // The rules of ProgressBar and Slider are the library's
-            // (range.hpp).
-            wfc::mscomctl::RangeModel model{minimum, maximum, current, slider};
-            const auto outcome = member == "min"   ? model.set_min(wanted)
-                                 : member == "max" ? model.set_max(wanted)
-                                                   : model.set_value(wanted);
-            if (!outcome.valid) {
-                failure = NativeFailure{380, "Invalid property value"};
-                return true;
-            }
-            minimum = model.min();
-            maximum = model.max();
+        // The rules of ProgressBar and Slider are the library's (range.hpp).
+        wfc::mscomctl::RangeModel model{minimum, maximum, current, slider};
+        const auto outcome = member == "min"   ? model.set_min(wanted)
+                             : member == "max" ? model.set_max(wanted)
+                                               : model.set_value(wanted);
+        if (!outcome.valid) {
+            failure = NativeFailure{380, "Invalid property value"};
+            return true;
         }
+        minimum = model.min();
+        maximum = model.max();
         const double before = current;
         if (member == "value" && slider) {
             // A Slider brings Value inside Min and Max.
@@ -1537,10 +1527,7 @@ bool ComctlSupport::put(Interpreter& in, ControlObject& self,
             }
             self.values["value"] = clamped;
         }
-        if (updown) {
-            updown_sync_out(in, self);  // the buddy follows the value
-        }
-        if ((slider || updown) && current != before &&
+        if (slider && current != before &&
             !raise_event(in, self, "Change", {})) {
             failure = FormSupport::reported();
         }
@@ -1682,14 +1669,6 @@ bool ComctlSupport::put(Interpreter& in, ControlObject& self,
             return true;
         }
         self.values["orientation"] = Value{static_cast<Integer>(wanted)};
-        return true;
-    }
-    if (self.class_key == "updown" && value == Value{true} &&
-        (member == "autobuddy" || member == "syncbuddy")) {
-        // Both need a buddy control (VB6 gives these two errors).
-        failure = member == "autobuddy"
-                      ? NativeFailure{35756, "No buddy control"}
-                      : NativeFailure{35754, "No buddy control"};
         return true;
     }
     if (self.class_key == "monthview" && member == "year" && is_number(value)) {
