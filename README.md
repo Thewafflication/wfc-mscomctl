@@ -3,7 +3,7 @@
 
 ## Current compatibility status
 
-Version 0.6.9. In standalone COM, Slider clamps out-of-range values and
+Version 0.6.10. In standalone COM, Slider clamps out-of-range values and
 enforces the captured step rules. Slider and ProgressBar share their
 named `Value` with the default property.
 Standalone ProgressBar COM validates Orientation and Scrolling against the
